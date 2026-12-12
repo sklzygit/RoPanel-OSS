@@ -1,0 +1,30 @@
+# Generated files
+node_modules/
+dist/
+target/
+target-tauri-check/
+src-tauri/gen/
+*.log
+*.tsbuildinfo
+*.exe
+*.msi
+*.sig
+
+# Machine-local configuration and signing material
+.env
+.env.*
+!.env.example
+*.key
+*.key.pub
+*.pem
+*.pfx
+*.p12
+*.db
+*.sqlite*
+*.bak
+*.zip
+*.dmp
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
