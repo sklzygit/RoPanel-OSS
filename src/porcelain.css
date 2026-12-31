@@ -1,0 +1,348 @@
+@font-face {
+  font-family:Inter;
+  src:url("./inter-latin-wght-normal.woff2") format("woff2");
+  font-weight:100 900;
+  font-display:swap;
+}
+:root[data-appearance=light] {
+  color-scheme:light;
+  --paper:#fcfbfa;
+  --ink:#0b0b0c;
+  --hairline:#d9d9dc;
+  --outline:#bcbec3;
+  --band:#f0f0f2;
+  --hover:#f4f4f6;
+  --pick:#e5efff;
+  --blue:#0649f5;
+  --accent-color:#0649f5 !important;
+  --accent-soft:#e5efff !important;
+}
+:root[data-appearance=dark] {
+  color-scheme:dark;
+  --paper:#121316;
+  --ink:#f5f5f6;
+  --hairline:#303137;
+  --outline:#4b4d55;
+  --band:#202126;
+  --hover:#1c1d22;
+  --pick:#192e53;
+  --blue:#346aff;
+  --accent-color:#80aaff !important;
+  --accent-soft:var(--pick) !important;
+  --app-bg:var(--paper) !important;
+  --panel-bg:#18191d !important;
+  --panel-fg:var(--ink) !important;
+  --panel-muted:#acadb5 !important;
+  --forms-bg:var(--paper) !important;
+  --panel-soft:var(--band) !important;
+  --border-color:var(--hairline) !important;
+  --textboxes-bg:#202127 !important;
+  --textboxes-bc:var(--outline) !important;
+}
+:root[data-appearance] .theme-app {
+  --edge:clamp(24px,2vw,42px);
+  --base:clamp(15px,1.27vw,21px);
+  --row:clamp(47px,5.94vh,64px);
+  background:var(--paper) !important;
+  color:var(--ink);
+}
+.theme-app::before, .theme-app::after { display:none }
+.porcelain-title, .account-stage {
+  font-family:Inter,"Segoe UI Variable Text","Segoe UI",Arial,sans-serif;
+  font-size:var(--base);
+  letter-spacing:-.018em;
+  color:var(--ink);
+}
+.porcelain-title button:focus-visible, .account-stage :is(button,input,select):focus-visible {
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+.porcelain-title, .brand-name, .top-tabs, .command-search, .account-tools, .account-tools h1,
+.add-button, .filter-button, .player-name, .player-status, .account-columns button,
+.launch-bar, .selection-block, .selection-open, .face-stack, .play-shortcuts,
+.play-shortcuts button, .launch-bar > label, .join-button, .server-heading {
+  display:flex;
+  align-items:center;
+}
+.porcelain-title {
+  height:clamp(54px,6.6vh,72px);
+  padding:0 1vw 0 calc(var(--edge) + 8px);
+  border-bottom:1px solid var(--hairline);
+  flex:none;
+  position:relative;
+  z-index:35;
+  user-select:none;
+}
+.brand-name {
+  display:block;
+  font-size:1.58em;
+  font-weight:700;
+  letter-spacing:-.035em;
+  line-height:1.1;
+}
+.brand-name .brand-mark {
+  display:inline-block;
+  height:1cap;
+  aspect-ratio:56 / 66;
+  overflow:hidden;
+  vertical-align:baseline;
+  color:transparent;
+  margin-right:-.015em;
+  pointer-events:none;
+}
+.top-tabs { height:100%; gap:2.5vw; margin-left:4vw }
+.top-tabs button {
+  height:100%;
+  position:relative;
+  padding:0 .12em;
+  font-size:1.1em;
+  font-weight:500;
+  letter-spacing:-.025em;
+}
+.top-tabs button[aria-current] { font-weight:680 }
+.top-tabs button[aria-current]::after {
+  content:""; position:absolute; bottom:5px; height:4px; left:-.3em; right:-.3em; background:var(--blue);
+}
+.title-drag { order:1 }
+.command-search {
+  order:2;
+  width:23vw;
+  height:70%;
+  gap:10px;
+  padding:0 10px;
+  border:1px solid var(--outline);
+  border-radius:8px;
+  margin-right:2vw;
+  position:relative;
+}
+.command-search:focus-within { border-color:var(--blue) }
+.command-search > input { min-width:0; flex:1; border:none; background:none; outline:0; font:inherit; color:inherit }
+.command-search > input::placeholder { color:var(--ink); opacity:.85 }
+.command-search kbd { border-radius:5px; background:var(--band); padding:2px 9px; font:600 .8em "Segoe UI",sans-serif }
+.command-search > .theme-panel { width:max(100%,390px); left:auto }
+.porcelain-title > div:last-child { order:3; border-left:1px solid var(--hairline); padding-left:1vw; max-width:17vw }
+.porcelain-title > div:last-child button { width:4vw; height:32px; color:var(--ink) !important }
+.porcelain-title > div:last-child svg { width:1em; height:1em; stroke-width:2 }
+.account-tools {
+  height:clamp(78px,10.4vh,114px);
+  flex:none;
+  gap:16px;
+  padding:0 var(--edge);
+  position:relative;
+  z-index:20;
+}
+.account-tools h1 { font-size:2.26em; font-weight:730; letter-spacing:-.05em; margin-right:auto; gap:.42em }
+.account-tools h1 small, .player-group .account-group-count {
+  background:color-mix(in srgb,var(--ink) 8%,transparent);
+  color:var(--ink);
+  font-weight:580;
+  font-size:var(--base);
+  line-height:1.5;
+  padding:0 .45em;
+  border-radius:7px;
+  letter-spacing:0;
+}
+.add-button, .filter-button, .play-shortcuts button, .join-button, .launch-bar > label :is(select,input), .delay-picker {
+  height:clamp(40px,5.1vh,54px);
+  padding:0 1em;
+  gap:.55em;
+  border-radius:8px;
+  border:1px solid var(--outline);
+  background:var(--paper);
+  font-size:inherit;
+  font-weight:550;
+  white-space:nowrap;
+}
+.add-button { background:var(--ink); border-color:var(--ink); color:var(--paper); font-weight:630 }
+.add-button svg, .filter-button svg:first-child { width:1.12em; height:1.12em }
+.add-button:hover, .join-button:hover { filter:brightness(1.16); opacity:.92 }
+.filter-button:hover, .play-shortcuts button:hover, .selection-open:hover { background:var(--hover) }
+.account-tools .toolbar-menu { font-size:14px }
+.account-stage .accounts-list-shell {
+  padding:0 var(--edge) !important;
+  background:transparent;
+  margin:0;
+  animation:none;
+  overflow-anchor:none;
+}
+.account-stage .accounts-shell-inner { gap:0; max-width:none; margin:0; padding:0 }
+.account-columns, .player-row {
+  display:grid;
+  grid-template-columns:6.7% 25% 18% 17.7% 1fr 6.8% 5.8%;
+  align-items:center;
+  border-bottom:1px solid var(--hairline);
+}
+.account-columns {
+  position:sticky; top:0; z-index:2;
+  background:var(--paper);
+  height:calc(var(--row) * .9);
+  border-top:1px solid var(--hairline);
+  font-weight:560;
+}
+.account-columns button { gap:.45em; justify-self:start }
+.player-row { height:var(--row); user-select:none; cursor:pointer; position:relative }
+.player-row.roomy { height:calc(var(--row) * 1.18) }
+.player-row:hover { background:var(--hover) }
+.player-row.picked { background:var(--pick) }
+.player-row[data-reorder-target=true] { box-shadow:inset 0 2px var(--blue) }
+.player-row[data-reorder-position=after] { box-shadow:inset 0 -2px var(--blue) }
+.player-row > input, .account-columns input {
+  width:1.16em; height:1.16em; margin-left:1em; cursor:pointer; accent-color:var(--blue);
+}
+.account-columns input { margin-left:.7em }
+.player-name { min-width:0; gap:1.35em; height:100%; padding-right:1em }
+.player-name strong { font-size:1.1em; font-weight:670; letter-spacing:-.025em }
+.player-face { cursor:grab; display:grid; place-items:center; flex:none; width:var(--row); height:calc(var(--row) - 3px) }
+.player-face img { width:100%; height:100%; object-fit:contain }
+.player-face span { display:grid; place-items:center; width:2.15em; height:2.15em; font-weight:620; border-radius:50%; background:var(--band) }
+.player-status { gap:.5em }
+.player-status i, .age-dot { width:.7em; height:.7em; border-radius:50%; flex:none }
+.age-dot { width:.4em; height:.4em }
+.player-row > button { justify-self:center; padding:6px; border-radius:6px }
+.player-row > button:hover { background:color-mix(in srgb,var(--ink) 7%,transparent) }
+.player-row > button svg { width:1.3em; height:1.3em }
+.player-group .account-group-header {
+  display:flex;
+  align-items:center;
+  height:calc(var(--row) * .82);
+  font-size:var(--base);
+  gap:.78em;
+  padding:0 .85em;
+  background:var(--band);
+  border-radius:0;
+  border-bottom:1px solid var(--hairline);
+  cursor:pointer;
+}
+:root[data-appearance] .player-group .account-group-header .theme-label { color:var(--ink) !important; font-size:1.13em; font-weight:670 }
+.player-group .account-group-count { margin-left:0; font-size:.94em; padding:0 .4em }
+.launch-bar {
+  margin-top:auto;
+  height:clamp(82px,10vh,106px);
+  padding:0 var(--edge);
+  border-top:1px solid var(--hairline);
+  gap:1.55vw;
+  background:var(--paper);
+  flex:none;
+  font-weight:530;
+  white-space:nowrap;
+}
+.launch-bar > label { gap:.7em; min-width:0; font-size:.96em }
+.launch-bar > label :is(select,input) { padding:0 .75em; min-width:0; width:100%; font-weight:450; font-size:1.04em }
+.launch-bar > label select { cursor:pointer }
+.target-picker, .place-entry { flex:1 }
+.target-picker select { text-overflow:ellipsis }
+.selection-block { gap:.85em; padding-right:2vw; border-right:1px solid var(--hairline) }
+.selection-open { gap:.75em; font-size:1.08em; font-weight:650 }
+.face-stack img, .face-stack svg { width:var(--row); height:var(--row); object-fit:cover; border:2px solid var(--paper); border-radius:50%; background:var(--band) }
+.face-stack > :first-child { z-index:1 }
+.face-stack > :nth-child(2) { margin-left:-.68em }
+.play-shortcuts { gap:.55em }
+.play-shortcuts button { padding:0 .75em }
+.launch-bar > .delay-picker { position:relative; padding:0; min-width:10vw }
+.delay-picker svg { position:absolute; pointer-events:none; left:.8em }
+.delay-picker svg:last-child { left:auto; right:.8em }
+.launch-bar > .delay-picker select { appearance:none; border:0; background:none; padding:0 2.45em }
+.delay-picker option { background:var(--paper) }
+.join-button { background:var(--blue); color:white; border:none; padding:0 1.45em; font-weight:650; font-size:1.07em }
+.join-button:disabled { opacity:.65 }
+.options-shade { position:fixed; inset:0; background:#0003; z-index:36 }
+.launch-options {
+  position:fixed;
+  bottom:3vh;
+  right:var(--edge);
+  z-index:37;
+  white-space:normal;
+  font-size:14px;
+  font-weight:400;
+  height:min(710px,86vh);
+  width:410px;
+  box-shadow:0 15px 60px #0002;
+  background:var(--paper);
+  border-radius:14px;
+}
+.launch-options .sidebar-shell { border:1px solid var(--hairline); border-radius:14px; width:100%; height:100%; animation:none }
+.close-options { position:absolute; top:18px; right:18px; z-index:2 }
+.sidebar-shell .profile-header { padding:18px 22px 10px }
+.sidebar-shell .profile-header > div:last-child { margin-top:8px }
+.server-heading { justify-content:space-between; margin-bottom:6px }
+.server-heading select { margin-left:12px; padding:8px; border-radius:6px }
+
+.profile-tabs, .play-modes { display:flex }
+.profile-tabs { border-bottom:1px solid var(--border-color); padding:0 16px }
+.profile-tabs button, .play-modes button {
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  font-size:14px;
+  font-weight:550;
+  padding:11px 0;
+  color:var(--panel-muted);
+}
+.profile-tabs button[aria-pressed=true] { box-shadow:inset 0 -3px var(--accent-color); color:var(--panel-fg) }
+.play-modes { background:var(--app-bg); padding:4px; border-radius:8px; border:1px solid var(--border-color) }
+.play-modes button { padding:8px 0; border-radius:5px; font-size:13px }
+.play-modes button[aria-pressed=true] { background:var(--panel-soft); color:var(--panel-fg) }
+.play-modes button[aria-pressed=true] svg { color:var(--accent-color) }
+.quick-play form { margin-top:18px }
+.quick-play label, .quick-play h4, .server-options summary { font-size:13px; font-weight:550; display:block }
+.quick-play label input { display:block; width:100%; margin-top:8px; height:42px; padding:0 12px; font-weight:400 }
+.game-search { display:block; position:relative }
+.game-search svg { position:absolute; top:13px; left:12px; color:var(--panel-muted) }
+.game-search input { padding-left:36px !important }
+.quick-play h4 { margin:20px 0 6px }
+.quick-play p { color:var(--panel-muted); font-size:13px; line-height:1.6; margin-top:10px }
+.quick-play .sidebar-btn { width:100%; margin-top:15px; min-height:42px; display:flex; align-items:center; justify-content:center; gap:8px }
+.game-result { display:flex; width:100%; align-items:center; gap:12px; padding:10px 6px; font-size:14px; border-radius:6px }
+.game-result img { width:36px; height:36px; border-radius:6px }
+.game-result svg { flex:none; color:var(--panel-muted) }
+.game-result svg:last-child { margin-left:auto; color:var(--accent-color) }
+.server-options { border-top:1px solid var(--border-color) }
+.server-options summary { display:list-item; padding:16px 0; cursor:pointer }
+.server-options .theme-label { font-size:12px }
+.sidebar-shell .sidebar-section-title { color:var(--panel-muted); font-size:13px }
+.sidebar-shell .sidebar-primary-btn { min-height:42px }
+.sidebar-shell button:disabled { opacity:.5; cursor:not-allowed }
+
+
+
+.game-search svg { z-index:1; pointer-events:none }
+.launch-options .sidebar-input { min-height:38px; border-radius:7px; font-size:14px }
+:root[data-appearance] .launch-options .sidebar-primary-btn { background:var(--blue) !important; color:white !important; box-shadow:none !important }
+:root[data-appearance=dark] .workspace-shell > .accounts-list-shell :is(.text-zinc-500,.text-zinc-600,.text-zinc-700,.text-zinc-800) { color:var(--panel-muted) }
+
+:root[data-appearance] .porcelain-title > div:last-child .theme-muted { color:var(--ink) !important }
+:root[data-appearance] .player-group .account-group-header { color:var(--ink) }
+:root[data-appearance] .player-group .account-group-header:hover { background:var(--hover) !important }
+.porcelain-title :is(input,button), .account-stage :is(input,button,select) { font-family:inherit }
+.account-stage .player-face img { height:calc(var(--row) - 4px); width:auto }
+.player-row > input, .account-columns input {
+  appearance:none;
+  border:1.5px solid #929295;
+  border-radius:5px;
+  background:transparent;
+  display:grid;
+  place-content:center;
+}
+.player-row > input:checked, .account-columns input:checked { background:var(--blue); border-color:var(--blue) }
+.player-row > input:checked::after, .account-columns input:checked::after {
+  content:"";
+  width:.62em;
+  height:.36em;
+  margin-bottom:.15em;
+  transform:rotate(-45deg);
+  border-left:2px solid white;
+  border-bottom:2px solid white;
+}
+
+.account-group-count:hover { outline:1px solid var(--outline) }
+.account-stage .empty-state-orb { background:var(--band); border:0; box-shadow:none }
+.launch-options .sidebar-shell { white-space:normal }
+.porcelain-title .command-search input:focus-visible { outline:none }
+.account-stage .filter-button { max-width:35vw; overflow:hidden }
+@media (max-width:1350px) {
+  .launch-bar { gap:1vw }
+  .selection-block { padding-right:1vw }
+  .play-shortcuts button { padding:0 .6em }
+}

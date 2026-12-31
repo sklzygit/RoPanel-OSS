@@ -1,3 +1,4 @@
+import { AppearanceToggle } from "../layout/AppearanceToggle";
 import { useState } from "react";
 import { enable, disable } from "@tauri-apps/plugin-autostart";
 import type { UseSettingsReturn } from "../../hooks/useSettings";
@@ -39,7 +40,11 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
 
   return (
     <div className="space-y-0">
-      <div className="flex items-center gap-3 py-2 px-1">
+      <div className="pref-row">
+        <span>{t("Appearance")}</span>
+        <AppearanceToggle choices />
+      </div>
+      <div className="pref-row flex items-center gap-3 py-2 px-1">
         <span className="text-[13px] text-zinc-300 shrink-0">{t("Language")}</span>
         <div className="ml-auto min-w-[180px]">
           <Select
@@ -57,48 +62,7 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
         </div>
       </div>
 
-      <Divider />
-
-      <div className="px-1 py-3">
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/35 px-3 py-2">
-          <div className="min-w-0">
-            <div className="text-[13px] text-zinc-200">{t("Manual Update Check")}</div>
-            <div className="mt-0.5 text-[11px] text-zinc-500">
-              {t("Run an update check immediately")}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              void handleManualUpdateCheck();
-            }}
-            disabled={checkingUpdate}
-            className="shrink-0 rounded-lg border border-zinc-700/70 bg-zinc-800 px-3 py-1.5 text-[12px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {checkingUpdate ? t("Checking...") : t("Check Now")}
-          </button>
-        </div>
-      </div>
-
-      <div className="px-1 py-3">
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/35 px-3 py-2">
-          <div className="min-w-0">
-            <div className="text-[13px] text-zinc-200">{t("First-Time Walkthrough")}</div>
-            <div className="mt-0.5 text-[11px] text-zinc-500">
-              {t("Replay the guided setup tour with launch and safety essentials")}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={store.openFirstRunWalkthroughFromSettings}
-            className="shrink-0 rounded-lg border border-zinc-700/70 bg-zinc-800 px-3 py-1.5 text-[12px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700"
-          >
-            {t("Open Walkthrough")}
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 py-2 px-1">
+      <div className="pref-row flex items-center gap-3 py-2 px-1">
         <div className="min-w-0">
           <div className="text-[13px] text-zinc-300">{t("Restricted Screen Style")}</div>
           <div className="mt-0.5 text-[11px] text-zinc-500">
@@ -134,6 +98,7 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
         />
       )}
 
+      <SectionLabel>{t("Launching games")}</SectionLabel>
       <Toggle
         checked={s.getBool("General", "AsyncJoin")}
         onChange={(v) => s.setBool("General", "AsyncJoin", v)}
@@ -149,6 +114,7 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
         step={0.5}
         suffix="sec"
       />
+      <SectionLabel>{t("Account list")}</SectionLabel>
       <Toggle
         checked={s.getBool("General", "DisableAgingAlert")}
         onChange={(v) => s.setBool("General", "DisableAgingAlert", v)}
@@ -203,6 +169,7 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
 
       <Divider />
 
+      <SectionLabel>{t("Account sessions")}</SectionLabel>
       <Toggle
         checked={s.getBool("General", "EnableMultiRbx")}
         onChange={(v) => s.setBool("General", "EnableMultiRbx", v)}
@@ -233,6 +200,7 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
         label="Auto Cookie Refresh"
         description="Periodically refresh account cookies to prevent expiration"
       />
+      <SectionLabel>{t("Startup")}</SectionLabel>
       <Toggle
         checked={s.getBool("General", "StartOnPCStartup")}
         onChange={(v) => {
@@ -257,6 +225,7 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
 
       <Divider />
 
+      <SectionLabel>{t("Games and servers")}</SectionLabel>
       <NumberField
         value={s.getNumber("General", "MaxRecentGames", 8)}
         onChange={(v) => s.setNumber("General", "MaxRecentGames", v)}
@@ -270,6 +239,47 @@ export function GeneralTab({ s }: { s: UseSettingsReturn }) {
         label="Region Format"
         placeholder="<city>, <countryCode>"
       />
+      <SectionLabel>{t("About RoPanel")}</SectionLabel>
+
+      <div className="pref-action">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/35 px-3 py-2">
+          <div className="min-w-0">
+            <div className="text-[13px] text-zinc-200">{t("Manual Update Check")}</div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">
+              {t("Run an update check immediately")}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void handleManualUpdateCheck();
+            }}
+            disabled={checkingUpdate}
+            className="shrink-0 rounded-lg border border-zinc-700/70 bg-zinc-800 px-3 py-1.5 text-[12px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {checkingUpdate ? t("Checking...") : t("Check Now")}
+          </button>
+        </div>
+      </div>
+
+      <div className="pref-action">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-900/35 px-3 py-2">
+          <div className="min-w-0">
+            <div className="text-[13px] text-zinc-200">{t("First-Time Walkthrough")}</div>
+            <div className="mt-0.5 text-[11px] text-zinc-500">
+              {t("Replay the guided setup tour with launch and safety essentials")}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={store.openFirstRunWalkthroughFromSettings}
+            className="shrink-0 rounded-lg border border-zinc-700/70 bg-zinc-800 px-3 py-1.5 text-[12px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700"
+          >
+            {t("Open Walkthrough")}
+          </button>
+        </div>
+      </div>
+
     </div>
   );
 }

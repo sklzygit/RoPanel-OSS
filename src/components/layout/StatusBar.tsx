@@ -8,7 +8,8 @@ export function StatusBar() {
   const [tickNow, setTickNow] = useState(Date.now());
   const selected = store.selectedIds.size;
   const total = store.accounts.length;
-  const filtered = store.searchQuery ? store.groups.reduce((n, g) => n + g.accounts.length, 0) : total;
+  const filtering = store.searchQuery || store.accountFilter.group || store.accountFilter.pinned;
+  const filtered = filtering ? store.groups.reduce((n, g) => n + g.accounts.length, 0) : total;
   const showPresence = store.settings?.General?.ShowPresence === "true";
   const onlineCount = showPresence
     ? store.accounts.filter((a) => (store.presenceByUserId.get(a.UserID) ?? 0) >= 1).length
@@ -39,7 +40,7 @@ export function StatusBar() {
   }, [bottingActive]);
 
   return (
-    <div data-tour="status-bar" className="theme-surface theme-border flex items-center justify-between gap-3 px-4 py-2 border-t text-[12px] shrink-0">
+    <div data-tour="status-bar" className="activity-strip">
       <div className="flex items-center min-w-0 overflow-hidden pr-1">
         <div
           className={`overflow-hidden transition-[max-width,opacity,margin] duration-150 ease-out ${
@@ -58,7 +59,7 @@ export function StatusBar() {
           }`}
         >
           <span className="theme-muted shrink-0">
-          {store.searchQuery ? (
+          {filtering ? (
             <>
               <span className="text-[var(--panel-fg)]">{filtered}</span> / {total} {t("accounts")}
             </>
@@ -94,33 +95,6 @@ export function StatusBar() {
             </span>
           )}
         </div>
-      </div>
-      <div className="theme-muted flex items-center gap-3 shrink-0 text-[12px]">
-        <span className="shrink-0 font-medium">{t("Legend:")}</span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-red-500" style={{ boxShadow: "0 0 0 1px var(--app-bg)" }} />
-          {t("invalid")}
-        </span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" style={{ boxShadow: "0 0 0 1px var(--app-bg)" }} />
-          {t("aged")}
-        </span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-500" style={{ boxShadow: "0 0 0 1px var(--app-bg)" }} />
-          {t("launched")}
-        </span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-sky-500" style={{ boxShadow: "0 0 0 1px var(--app-bg)" }} />
-          {t("online")}
-        </span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" style={{ boxShadow: "0 0 0 1px var(--app-bg)" }} />
-          {t("in game")}
-        </span>
-        <span className="inline-flex items-center gap-1 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-violet-500" style={{ boxShadow: "0 0 0 1px var(--app-bg)" }} />
-          {t("studio")}
-        </span>
       </div>
     </div>
   );

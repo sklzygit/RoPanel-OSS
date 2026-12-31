@@ -237,9 +237,9 @@ export function ImportDialog({
   }
 
   const tabs: { id: TabId; label: string }[] = [
-    { id: "cookie", label: t("Import by Cookie") },
-    { id: "userpass", label: t("Import by User:Pass") },
-    { id: "legacy", label: t("Import Old Account Data") },
+    { id: "cookie", label: t("Cookie") },
+    { id: "userpass", label: t("Username and password") },
+    { id: "legacy", label: t("Account file") },
   ];
 
   return (
@@ -248,12 +248,13 @@ export function ImportDialog({
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[560px] ${tab === "legacy" ? "max-h-[320px]" : "max-h-[420px]"} flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet import-sheet theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[600px] max-h-[84vh] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-0">
           <h2 className="text-sm font-semibold text-zinc-100">{t("Import Accounts")}</h2>
-          <button onClick={handleClose} className="text-zinc-600 hover:text-zinc-400 transition-colors">
+          <button aria-label="Close" onClick={handleClose} className="text-zinc-600 hover:text-zinc-400 transition-colors">
             <X size={16} strokeWidth={2} />
           </button>
         </div>
@@ -266,7 +267,7 @@ export function ImportDialog({
           />
         </div>
 
-        <div className={`px-5 pb-4 ${tab === "legacy" ? "pt-2" : "flex-1 flex flex-col min-h-0"}`}>
+        <div className={`import-body px-5 pb-4 ${tab === "legacy" ? "pt-2" : "flex-1 flex flex-col min-h-0"}`}>
           {tab === "cookie" ? (
             <>
               <p className="text-[11px] text-zinc-500 mb-2">{t("Paste one .ROBLOSECURITY cookie per line")}</p>
@@ -278,7 +279,7 @@ export function ImportDialog({
                 onDragOver={(e) => e.preventDefault()}
                 disabled={importing}
                 placeholder={t("_|WARNING:-DO-NOT-SHARE...")}
-                className="flex-1 min-h-[100px] max-h-[140px] w-full p-3 bg-zinc-800/50 border border-zinc-700/50 rounded-lg text-xs text-zinc-300 font-mono placeholder-zinc-600 resize-none focus:outline-none focus:border-zinc-600 transition-colors disabled:opacity-50"
+                className="flex-1 min-h-[150px] w-full p-3 bg-zinc-800/50 border border-zinc-700/50 rounded-lg text-xs text-zinc-300 font-mono placeholder-zinc-600 resize-none focus:outline-none focus:border-zinc-600 transition-colors disabled:opacity-50"
                 spellCheck={false}
               />
             </>
@@ -290,7 +291,7 @@ export function ImportDialog({
                 onChange={(e) => setInput(e.target.value)}
                 disabled={importing}
                 placeholder={t("username:password")}
-                className="flex-1 min-h-[100px] max-h-[140px] w-full p-3 bg-zinc-800/50 border border-zinc-700/50 rounded-lg text-xs text-zinc-300 font-mono placeholder-zinc-600 resize-none focus:outline-none focus:border-zinc-600 transition-colors disabled:opacity-50"
+                className="flex-1 min-h-[150px] w-full p-3 bg-zinc-800/50 border border-zinc-700/50 rounded-lg text-xs text-zinc-300 font-mono placeholder-zinc-600 resize-none focus:outline-none focus:border-zinc-600 transition-colors disabled:opacity-50"
                 spellCheck={false}
               />
               <p className="text-[11px] text-zinc-600 mt-2">{t("Complete any CAPTCHA or 2-step verification in the browser window. This finishes automatically.")}</p>

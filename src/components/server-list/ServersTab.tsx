@@ -3,13 +3,16 @@ import { invoke } from "@tauri-apps/api/core";
 import type { ServerData, ServersResponse, PlaceDetails, ServerRegion, JoinBestMode, JoinedServerHistoryEntry } from "./types";
 import { ServerContextMenu } from "./ServerContextMenu";
 import { useTr } from "../../i18n/text";
-import { loadJoinHistory } from "./types";
+import { loadJoinHistory, loadRecentGames } from "./types";
 import { Select } from "../ui/Select";
-import { Server, WandSparkles } from "lucide-react";
+import { extractPlaceIdFromLaunchInput } from "../../store";
+import { Ellipsis, Gamepad2, Search, SlidersHorizontal, WandSparkles } from "lucide-react";
 
 export interface ServersTabProps {
   placeId: string;
   setPlaceId: (id: string) => void;
+  onBrowseGames?: () => void;
+  onChooseGame?: (placeId: number, name?: string, iconUrl?: string | null) => void;
   onJoinServer: (jobId: string, server?: ServerData) => void;
   addToast: (msg: string) => void;
   userId: number | null;
@@ -19,7 +22,7 @@ export interface ServersTabProps {
 export function ServersTab({
   placeId,
   setPlaceId,
-  onJoinServer,
+  onJoinServer, onBrowseGames, onChooseGame,
   addToast,
   userId,
   refreshOnOpenSignal,
@@ -39,6 +42,9 @@ export function ServersTab({
   const [minFreeSlots, setMinFreeSlots] = useState(1);
   const [maxPing, setMaxPing] = useState(0);
   const [joinHistory, setJoinHistory] = useState<JoinedServerHistoryEntry[]>(() => loadJoinHistory());
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [loadedPlace, setLoadedPlace] = useState("");
+  const recent = !loadedPlace ? loadRecentGames().slice(0, 5) : [];
   const busyRef = useRef(false);
   const autoRefreshSeenRef = useRef<number>(0);
 
@@ -49,8 +55,8 @@ export function ServersTab({
   }, []);
 
   const loadServers = useCallback(async () => {
-    const pid = parseInt(placeId);
-    if (!pid || pid <= 0) {
+    const pid = Number(placeId);
+    if (!Number.isSafeInteger(pid) || pid <= 0) {
       addToast(t("Enter a valid Place ID"));
       return;
     }
@@ -60,6 +66,8 @@ export function ServersTab({
       return;
     }
 
+    setLoadedPlace(placeId);
+    setPlaceName("");
     setLoading(true);
     setServers([]);
     setRegions(new Map());
@@ -166,6 +174,7 @@ export function ServersTab({
       return;
     }
 
+    setLoadedPlace(placeId);
     setFinding(true);
     setFindProgress(0);
 
@@ -249,12 +258,13 @@ export function ServersTab({
     if (refreshOnOpenSignal <= 0) return;
     if (autoRefreshSeenRef.current === refreshOnOpenSignal) return;
 
+    autoRefreshSeenRef.current = refreshOnOpenSignal;
     const pid = parseInt(placeId, 10);
     if (!(pid > 0)) return;
-
-    autoRefreshSeenRef.current = refreshOnOpenSignal;
     loadServers();
   }, [refreshOnOpenSignal, placeId, loadServers]);
+
+  useEffect(() => () => { busyRef.current = false; }, []);
 
   function scoreServer(server: ServerData) {
     const fillPct = server.maxPlayers > 0 ? server.playing / server.maxPlayers : 0;
@@ -274,12 +284,7 @@ export function ServersTab({
     }
   }
 
-  function handleJoinBest() {
-    if (servers.length === 0) {
-      addToast(t("Load servers first"));
-      return;
-    }
-
+  function filterServers() {
     const recentKeys = new Set(
       joinHistory
         .filter((entry) => entry.placeId === Number.parseInt(placeId, 10))
@@ -289,15 +294,19 @@ export function ServersTab({
 
     const criteriaMatches = servers.filter((server) => {
       const freeSlots = Math.max(0, server.maxPlayers - server.playing);
-      return freeSlots >= minFreeSlots && (maxPing <= 0 || server.ping === null || server.ping <= maxPing);
+      return freeSlots >= minFreeSlots && (maxPing <= 0 || (server.ping !== null && server.ping <= maxPing));
     });
     const eligible = avoidRecent
       ? criteriaMatches.filter((server) => !recentKeys.has(`${Number.parseInt(placeId, 10)}:${server.accessCode ? `VIP:${server.accessCode}` : server.id}`))
       : criteriaMatches;
 
-    const pool = eligible.length > 0 ? eligible : criteriaMatches.length > 0 ? criteriaMatches : servers;
-    const ranked = [...pool].sort((a, b) => scoreServer(b) - scoreServer(a));
-    const best = ranked[0];
+    return eligible;
+  }
+
+  const matchingServers = filterServers();
+  function handleJoinBest() {
+    const best = matchingServers.filter(server => server.playing < server.maxPlayers).reduce<ServerData | undefined>((current, server) =>
+      !current || scoreServer(server) > scoreServer(current) ? server : current, undefined);
 
     if (!best) {
       addToast(t("No suitable server found"));
@@ -308,46 +317,33 @@ export function ServersTab({
   }
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-1 pb-3">
-        <div className="flex-1 flex items-center gap-2">
-          <label className="text-[10px] text-zinc-600 shrink-0 uppercase tracking-wider">{t("Place ID")}</label>
-          <input
-            value={placeId}
-            onChange={(e) => setPlaceId(e.target.value.replace(/\D/g, ""))}
-            placeholder={t("Enter Place ID")}
-            className="flex-1 sidebar-input font-mono text-xs"
-            onKeyDown={(e) => e.key === "Enter" && loadServers()}
-          />
-        </div>
-        <button
-          onClick={handleJoinBest}
-          disabled={loading || servers.length === 0}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700/60 bg-zinc-800 px-3 py-[6px] text-[12px] font-medium text-zinc-200 transition-colors hover:bg-zinc-700 disabled:opacity-50"
-        >
-          <WandSparkles size={12} strokeWidth={1.8} />
-          {t("Join Best")}
+    <div className="public-servers flex flex-col h-full">
+      <div className="server-lookup">
+        <label>
+          <Search size={19}/>
+          <input value={placeId} disabled={loading || finding}
+            onChange={e => {
+              const value = e.target.value.trim();
+              const id = extractPlaceIdFromLaunchInput(value);
+              setPlaceId(id ? String(id) : /^\d*$/.test(value) ? value : "");
+              setLoadedPlace("");
+              setServers([]);
+              setPlaceName("");
+            }}
+            placeholder={t("Paste a Roblox game link or place ID")}
+            onKeyDown={e => e.key === "Enter" && loadServers()} />
+        </label>
+        <button className="plain-action" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}>
+          <SlidersHorizontal size={17}/>{t("Filters")}
         </button>
-        <button
-          onClick={loadServers}
-          disabled={finding}
-          className={`px-4 py-[6px] rounded-lg text-[12px] font-medium transition-all ${
-            loading
-              ? "bg-red-500/20 text-red-400 border border-red-500/30 hover:bg-red-500/30"
-              : "bg-sky-600 hover:bg-sky-500 text-white"
-          }`}
-        >
-          {loading ? t("Stop") : t("Refresh")}
+        <button className="ink-action" onClick={loadServers} disabled={finding || !placeId}>
+          {loading ? t("Stop") : loadedPlace ? t("Refresh") : t("Find servers")}
+        </button>
+        <button className="blue-action" onClick={handleJoinBest} disabled={!userId || !matchingServers.some(server => server.playing < server.maxPlayers)}>
+          <WandSparkles size={17}/>{t("Join best")}
         </button>
       </div>
-
-      {placeName && (
-        <div className="px-1 pb-2 text-[11px] text-zinc-500 truncate">
-          {placeName}
-        </div>
-      )}
-
-      <div className="flex items-center gap-2 px-1 pb-3">
+      {filtersOpen && <div className="server-filters">
         <div className="w-[210px]">
           <Select
             value={joinBestMode}
@@ -371,19 +367,38 @@ export function ServersTab({
           <span>{t("Avoid recent joins")}</span>
         </label>
         <label className="inline-flex items-center gap-1 text-[11px] text-zinc-500">{t("Free slots")}
-          <input type="number" min="1" max="100" value={minFreeSlots} onChange={(e) => setMinFreeSlots(Math.max(1, Number(e.target.value) || 1))} className="sidebar-input w-12 py-1 text-center" />
+          <input type="number" min="0" max="100" value={minFreeSlots} onChange={(e) => setMinFreeSlots(Math.max(0, Number(e.target.value) || 0))} className="sidebar-input w-12 py-1 text-center" />
         </label>
         <label className="inline-flex items-center gap-1 text-[11px] text-zinc-500">{t("Max ping")}
-          <input type="number" min="0" max="2000" value={maxPing || ""} placeholder="Any" onChange={(e) => setMaxPing(Math.max(0, Number(e.target.value) || 0))} className="sidebar-input w-14 py-1 text-center" />
+          <input type="number" min="0" max="2000" value={maxPing || ""} placeholder="Any" onChange={(e) => setMaxPing(Math.max(0, Number(e.target.value) || 0))} className="sidebar-input w-20 py-1 text-center" />
         </label>
         {joinHistory.length > 0 && (
           <span className="text-[10px] text-zinc-600">
             {t("Recent tracked")}: {joinHistory.length}
           </span>
         )}
+      </div>}
+      {!loadedPlace && !servers.length && onBrowseGames ? (
+        <div className="server-start">
+          <div className="server-intro">
+            <h2>{recent.length ? t("Recently played") : t("Choose a game")}</h2>
+            <button className="plain-action" onClick={onBrowseGames}><Gamepad2 size={18}/>{t("Browse games")}</button>
+          </div>
+          {recent.length === 0 && <p>{t("Browse games by name or paste a game link above to see available servers.")}</p>}
+          {recent.map(game => (
+            <button className="recent-server" key={game.placeId} onClick={() => onChooseGame?.(game.placeId, game.name, game.iconUrl)}>
+              {game.iconUrl ? <img src={game.iconUrl} alt="" /> : <Gamepad2/>}
+              <strong className="truncate">{game.name}</strong>
+              <span>{t("View servers")}</span>
+            </button>
+          ))}
+        </div>
+      ) : <>
+      <div className="server-results-heading">
+        <h2>{placeName || t("Public servers")}</h2>
+        <span>{t("{{count}} servers", { count: matchingServers.length })}</span>
       </div>
-
-      <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border border-zinc-800/60 bg-zinc-950/50">
+      <div className="server-results flex-1 min-h-0 overflow-y-auto">
         <table className="w-full text-left">
           <thead className="sticky top-0 bg-zinc-900/95 backdrop-blur-sm z-10">
             <tr className="text-[10px] uppercase tracking-wider text-zinc-600 border-b border-zinc-800/60">
@@ -391,21 +406,25 @@ export function ServersTab({
               <th className="py-2 px-3 font-medium">{t("Players")}</th>
               <th className="py-2 px-3 font-medium w-16">{t("Ping")}</th>
               <th className="py-2 px-3 font-medium w-16">{t("FPS")}</th>
-              <th className="py-2 px-3 font-medium">{t("Region")}</th>
+              <th>{t("Region")}</th><th aria-label={t("Actions")}/>
             </tr>
           </thead>
           <tbody>
-            {servers.length === 0 && !loading && (
+            {matchingServers.length === 0 && !loading && (
               <tr>
-                <td colSpan={5} className="py-12 text-center">
+                <td colSpan={6} className="py-12 text-center">
                   <div className="flex flex-col items-center gap-2">
-                    <Server size={28} strokeWidth={1} className="text-zinc-800" />
-                    <span className="text-xs text-zinc-700">{t("Enter a Place ID and click Refresh")}</span>
+                    <span>{servers.length ? t("No servers match these filters.") : loadedPlace ? t("No servers found. Try another game or refresh.") : t("Enter a place ID to get started.")}</span>
+                    {servers.length > 0 && <button className="plain-action" onClick={() => {
+                      setMinFreeSlots(0);
+                      setMaxPing(0);
+                      setAvoidRecent(false);
+                    }}>{t("Show all servers")}</button>}
                   </div>
                 </td>
               </tr>
             )}
-            {servers.map((server, idx) => {
+            {matchingServers.map((server, idx) => {
               const regionData = regions.get(server.id);
               const fillPct = server.maxPlayers > 0 ? (server.playing / server.maxPlayers) * 100 : 0;
               const fillColor = fillPct > 90 ? "text-red-400" : fillPct > 70 ? "text-amber-400" : "text-emerald-400";
@@ -450,10 +469,14 @@ export function ServersTab({
                         {regionData.region}
                       </span>
                     ) : (
-                      <span className="text-zinc-700 opacity-0 group-hover:opacity-100 transition-opacity">
-                        {t("right-click")} {"\u2192"} {t("load")}
-                      </span>
+                      <button className="region-link" onClick={() => loadRegion(server)} disabled={!userId}>{t("Load region")}</button>
                     )}
+                  </td>
+                  <td>
+                    <div className="server-actions" onDoubleClick={e => e.stopPropagation()}>
+                      <button className="plain-action" disabled={!userId} onClick={() => onJoinServer(server.accessCode ? `VIP:${server.accessCode}` : server.id, server)}>{t("Join")}</button>
+                      <button title={t("More actions")} onClick={e => setContextMenu({ x: e.clientX, y: e.clientY, server })}><Ellipsis size={21}/></button>
+                    </div>
                   </td>
                 </tr>
               );
@@ -470,7 +493,8 @@ export function ServersTab({
         )}
       </div>
 
-      <div className="flex items-center gap-2 pt-3 border-t border-zinc-800/40 mt-3">
+      </>}
+      {placeId && <div className="server-player-tools">
         <div className="flex items-center gap-2 flex-1">
           <label className="text-[10px] text-zinc-600 shrink-0 uppercase tracking-wider">{t("Teleport")}</label>
           <input
@@ -491,7 +515,7 @@ export function ServersTab({
           />
           <button
             onClick={findPlayer}
-            disabled={finding || loading}
+            disabled={finding || loading || !findUsername.trim() || !placeId}
             className="px-3 py-[6px] bg-zinc-800 hover:bg-zinc-700 border border-zinc-700/60 rounded-lg text-[12px] text-zinc-300 font-medium transition-colors disabled:opacity-50 shrink-0"
           >
             {finding ? (
@@ -504,17 +528,7 @@ export function ServersTab({
             )}
           </button>
         </div>
-      </div>
-
-      <div className="flex items-center justify-between pt-2">
-        <span className="text-[10px] text-zinc-600">
-          {servers.length === 1
-            ? t("{{count}} server", { count: servers.length })
-            : t("{{count}} servers", { count: servers.length })}
-          {servers.length > 0 &&
-            ` \u00b7 ${servers.reduce((s, sv) => s + sv.playing, 0).toLocaleString()} ${t("players")}`}
-        </span>
-      </div>
+      </div>}
 
       {contextMenu && (
         <ServerContextMenu

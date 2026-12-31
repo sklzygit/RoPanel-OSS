@@ -5,11 +5,12 @@ import { useTr } from "../../i18n/text";
 
 export interface RecentGamesListProps {
   userId: number | null;
+  onJoin?: (id: number) => void;
   maxRecent: number;
   onSelect: (placeId: number, name?: string, iconUrl?: string | null) => void;
 }
 
-export function RecentGamesList({ userId, maxRecent, onSelect }: RecentGamesListProps) {
+export function RecentGamesList({ userId, maxRecent, onSelect, onJoin }: RecentGamesListProps) {
   const t = useTr();
   const [games, setGames] = useState<RecentGame[]>(loadRecentGames);
   const backfilledRef = useRef(false);
@@ -105,6 +106,7 @@ export function RecentGamesList({ userId, maxRecent, onSelect }: RecentGamesList
                 <div className="text-[10px] text-zinc-600 font-mono">{t("ID: {{id}}", { id: game.placeId })}</div>
               </div>
               <span className="text-[10px] text-zinc-600 shrink-0">{formatTime(game.lastPlayed)}</span>
+              {onJoin && <button className="plain-action" onClick={e => { e.stopPropagation(); onJoin(game.placeId); }}>{t("Join")}</button>}
             </div>
           ))}
         </div>

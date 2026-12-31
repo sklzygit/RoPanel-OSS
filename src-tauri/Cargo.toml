@@ -1,6 +1,6 @@
 [package]
 name = "ropanel"
-version = "4.1.29"
+version = "4.2.0"
 edition = "2021"
 
 [lib]

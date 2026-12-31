@@ -699,12 +699,13 @@ export function PasswordScreen() {
       </div>
       <ModalWindowControls visible />
       <div className="restricted-auth-shell relative z-10 w-full max-w-sm">
-        <div className="mb-8 text-center">
+        <div className="mb-6 text-center">
+          <span className="brand-mark" aria-hidden="true"/>
           <h1
             className="restricted-auth-title text-xl font-semibold text-[var(--panel-fg)] animate-fade-in-up"
             style={{ animationDelay: "0.05s" }}
           >
-            {t("Restricted Access")}
+            {t("Unlock RoPanel")}
           </h1>
           <p className="restricted-auth-subtitle mt-2 text-sm theme-muted animate-fade-in-up" style={{ animationDelay: "0.1s" }}>
             {t("Enter your password to continue")}

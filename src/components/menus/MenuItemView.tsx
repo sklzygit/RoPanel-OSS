@@ -2,6 +2,7 @@ import { useTr } from "../../i18n/text";
 
 export interface MenuItem {
   label: string;
+  icon?: React.ReactNode;
   action?: () => void;
   separator?: boolean;
   submenu?: MenuItem[];

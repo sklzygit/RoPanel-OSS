@@ -335,6 +335,8 @@ pub fn run() {
             parse_private_server_link_code,
             resolve_private_server_link_metadata,
             join_group,
+            list_friends,
+            friend_presence,
             get_presence,
             batch_thumbnails,
             get_avatar_headshots,

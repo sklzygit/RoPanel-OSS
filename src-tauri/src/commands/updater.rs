@@ -28,7 +28,7 @@ struct UpdaterCheckResponse {
 
 fn normalize_updater_release_channel(raw: &str) -> &'static str {
     let _ = raw;
-    "beta"
+    "stable"
 }
 
 fn normalize_updater_feature_channel(raw: &str) -> &'static str {
@@ -154,7 +154,7 @@ async fn check_for_updates_with_channels(
     feature_channel: Option<String>,
 ) -> Result<Option<UpdaterCheckResponse>, String> {
     let normalized_release = normalize_updater_release_channel(
-        release_channel.as_deref().unwrap_or("beta"),
+        release_channel.as_deref().unwrap_or("stable"),
     );
     let normalized_feature = normalize_updater_feature_channel(
         feature_channel.as_deref().unwrap_or("standard"),

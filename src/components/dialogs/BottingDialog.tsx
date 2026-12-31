@@ -551,14 +551,15 @@ export function BottingDialog({ open, onClose }: BottingDialogProps) {
       onClick={handleClose}
     >
       <div
-        className={`theme-panel theme-border rounded-2xl border max-w-[calc(100vw-24px)] max-h-[calc(100vh-24px)] flex flex-col overflow-hidden shadow-2xl ${
+        role="dialog" aria-modal="true"
+        className={`app-sheet botting-sheet theme-panel theme-border rounded-2xl border max-w-[calc(100vw-24px)] max-h-[calc(100vh-24px)] flex flex-col overflow-hidden shadow-2xl ${
           useSplitLayout ? "w-[1120px] h-[720px]" : "w-[820px] h-[640px]"
         } ${
           closing ? "animate-scale-out" : "animate-scale-in"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b theme-border flex items-center justify-between">
+        <div className="sheet-header px-5 py-4 border-b theme-border flex items-center justify-between">
           <div className="text-[15px] font-semibold text-[var(--panel-fg)]">{t("Botting Mode")}</div>
           <div className="flex items-center gap-2">
             <div className="flex items-center rounded-lg border theme-border p-1 theme-soft">

@@ -2,7 +2,7 @@ import { useStore } from "../../store";
 import { MultiSelectSidebar } from "./MultiSelectSidebar";
 import { SingleSelectSidebar } from "./SingleSelectSidebar";
 
-export function DetailSidebar() {
+export function DetailSidebar({ friend }: { friend: boolean }) {
   const store = useStore();
 
   if (store.selectedAccounts.length > 1) {
@@ -13,5 +13,5 @@ export function DetailSidebar() {
     return null;
   }
 
-  return <SingleSelectSidebar />;
+  return <SingleSelectSidebar friend={friend} key={store.selectedAccount.UserID} />;
 }

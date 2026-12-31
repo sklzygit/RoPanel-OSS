@@ -1,7 +1,7 @@
-import { Check, LogIn, Pencil, Star, User, UserRoundPlus } from "lucide-react";
+import { Ellipsis, Star, User } from "lucide-react";
 import { useStore } from "../../store";
 import type { Account } from "../../types";
-import { getFreshnessColor, isPinnedAccount, timeAgo } from "../../types";
+import { getFreshnessColor, isPinnedAccount } from "../../types";
 import { Tooltip } from "../ui/Tooltip";
 import { useTr } from "../../i18n/text";
 
@@ -17,18 +17,13 @@ export function AccountRow({ account }: { account: Account }) {
   const store = useStore();
   const compact = store.accountListLayout === "compact";
   const selected = store.selectedIds.has(account.UserID);
-  const multiMode = store.selectedIds.size > 1;
+
   const avatarUrl = store.avatarUrls.get(account.UserID);
   const freshness =
     store.settings?.General?.DisableAgingAlert === "true"
       ? null
       : getFreshnessColor(account.LastUse);
-  const rawName = account.Alias || account.Username;
-  const displayName = store.hideUsernames ? maskName(rawName, store.hiddenNameLetters) : rawName;
-  const showUsername = !!account.Alias && !store.hideUsernames;
-  const description = account.Description?.trim() || "";
-  const profile = account.Fields?.Role?.trim() || "";
-  const profileColor = account.Fields?.ProfileColor || "#38bdf8";
+  const displayName = store.hideUsernames ? maskName(account.Username, store.hiddenNameLetters) : account.Username;
   const hideAvatar = store.hideUsernames && !store.showAvatarsWhenHidden;
   const showPresence = store.settings?.General?.ShowPresence === "true";
   const presenceType = store.presenceByUserId.get(account.UserID) ?? 0;
@@ -36,30 +31,17 @@ export function AccountRow({ account }: { account: Account }) {
   const isJoining = store.joiningAccounts.has(account.UserID);
   const pinned = isPinnedAccount(account);
 
-  const presenceMeta =
-    presenceType === 3
-      ? { label: t("In Studio"), dotClass: "bg-violet-500", dotStyle: undefined as React.CSSProperties | undefined }
-      : presenceType >= 2
-      ? { label: t("In Game"), dotClass: "bg-emerald-500", dotStyle: undefined as React.CSSProperties | undefined }
-      : presenceType === 1
-        ? { label: t("Online"), dotClass: "bg-sky-500", dotStyle: undefined as React.CSSProperties | undefined }
-        : { label: t("Offline"), dotClass: "", dotStyle: { backgroundColor: "var(--panel-muted)" } };
-
-  const statusDots: Array<{ color: string; title: string }> = [];
-  if (!account.Valid) {
-    statusDots.push({ color: "#ef4444", title: t("Invalid session") });
-  }
-  if (freshness) {
-    statusDots.push({ color: freshness, title: t("Aged account (20+ days inactive)") });
-  }
-  if (launchedLocally) {
-    statusDots.push({ color: "#f59e0b", title: t("Launched by Roblox Account Manager") });
-  }
-  if (showPresence && presenceType >= 1) {
-    const presenceColor =
-      presenceType === 3 ? "#4629d8" : presenceType >= 2 ? "#02b757" : "#00a2ff";
-    statusDots.push({ color: presenceColor, title: presenceMeta.label });
-  }
+  const status = !account.Valid ? t("Invalid") : isJoining ? t("Joining...") :
+    launchedLocally ? t("Launched") : !showPresence ? t("Ready") :
+    [t("Offline"), t("Online"), t("In game"), t("In Studio")][presenceType] || t("Offline");
+  const last = new Date(account.LastUse);
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const day = last.toDateString() === now.toDateString() ? t("Today") :
+    last.toDateString() === yesterday.toDateString() ? t("Yesterday") :
+    last.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const time = last.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
   function handleClick(e: React.MouseEvent) {
     e.stopPropagation();
@@ -73,24 +55,6 @@ export function AccountRow({ account }: { account: Account }) {
       store.selectSingle(account.UserID);
     }
     store.openContextMenu(e.clientX, e.clientY);
-  }
-
-  async function handleJoinClick(e: React.MouseEvent) {
-    e.stopPropagation();
-    store.selectSingle(account.UserID);
-    await store.joinServer(account.UserID);
-  }
-
-  function handleBrowserClick(e: React.MouseEvent) {
-    e.stopPropagation();
-    store.selectSingle(account.UserID);
-    void store.openAccountBrowser(account.UserID);
-  }
-
-  function handleEditClick(e: React.MouseEvent) {
-    e.stopPropagation();
-    store.selectSingle(account.UserID);
-    store.setAccountUtilsOpen(true);
   }
 
   function handlePinClick(e: React.MouseEvent) {
@@ -231,140 +195,37 @@ export function AccountRow({ account }: { account: Account }) {
     <div
       data-account-row="true"
       data-user-id={account.UserID}
-      className={`account-row-card group/row select-none transition-all duration-200 ${
-        compact ? "account-row-compact cursor-grab active:cursor-grabbing" : "cursor-default"
-      } ${
-        selected ? "account-row-selected" : ""
-      }`}
+      className={`player-row ${selected ? "picked" : ""} ${compact ? "" : "roomy"}`}
       onClick={handleClick}
       onContextMenu={handleContext}
+      onDoubleClick={() => store.setSidebarOpen(true)}
     >
-      <div className={`shrink-0 overflow-hidden transition-all duration-150 ease-out ${
-        multiMode ? "w-4 opacity-100" : "w-0 opacity-0"
-      }`}>
-        <div
-          className={`w-4 h-4 rounded border flex items-center justify-center transition-all duration-100 ${
-            selected ? "" : "theme-border group-hover/row:brightness-110"
-          }`}
-          style={
-            selected
-              ? { backgroundColor: "var(--accent-color)", borderColor: "var(--accent-color)" }
-              : undefined
-          }
-        >
-          {selected && (
-            <Check size={10} stroke="var(--forms-bg)" strokeWidth={3} />
-          )}
+      <input type="checkbox" checked={selected} aria-label={t("Select {{name}}", { name: displayName })}
+        onClick={e => e.stopPropagation()}
+        onChange={() => {
+          const ids = new Set(store.selectedIds);
+          if (selected) ids.delete(account.UserID);
+          else ids.add(account.UserID);
+          store.setSelectedIds(ids);
+        }} />
+      <div className="player-name" data-row-marquee-surface="true">
+        <div className="player-face" title={t("Drag to reorder")} onMouseDown={handleGripMouseDown}>
+          {hideAvatar ? <User size={22}/> : avatarUrl ? <img draggable={false} src={avatarUrl} alt=""/> :
+            <span>{account.Username?.[0]?.toUpperCase()}</span>}
         </div>
+        <strong className="truncate" title={store.hideUsernames ? "" : account.Description}>{displayName}</strong>
+        {freshness && <Tooltip content={t("Aged account (20+ days inactive)")}><i className="age-dot" style={{ background: freshness }}/></Tooltip>}
       </div>
-
-      <div className={`flex shrink-0 items-center ${compact ? "gap-2" : "gap-0"}`}>
-        <div
-          className={`account-row-grip ${compact ? "opacity-100" : "opacity-70"}`}
-          aria-hidden="true"
-          title={t("Drag to reorder")}
-          onMouseDown={handleGripMouseDown}
-        >
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="relative flex-shrink-0">
-          {statusDots.length > 0 && (
-            <div className="absolute -left-1 -top-1 z-10 flex items-center gap-1">
-              {statusDots.map((dot, index) => (
-                <Tooltip key={index} content={dot.title} side="bottom">
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ boxShadow: "0 0 0 1px var(--app-bg)", backgroundColor: dot.color }}
-                  />
-                </Tooltip>
-              ))}
-            </div>
-          )}
-          {hideAvatar ? (
-            <div className={`theme-avatar rounded-full bg-[var(--panel-soft)] flex items-center justify-center theme-muted ${compact ? "h-10 w-10" : "h-13 w-13"}`}>
-              <User size={14} strokeWidth={1.5} />
-            </div>
-          ) : avatarUrl ? (
-            <img
-              src={avatarUrl}
-              alt=""
-              className={`theme-avatar rounded-full bg-[var(--panel-soft)] transition-transform duration-150 group-hover/row:scale-105 ${compact ? "h-10 w-10" : "h-13 w-13"}`}
-              loading="lazy"
-            />
-          ) : (
-            <div className={`theme-avatar rounded-full bg-[var(--panel-soft)] flex items-center justify-center theme-muted text-xs font-medium ${compact ? "h-10 w-10" : "h-13 w-13"}`}>
-              {(account.Username || "?").charAt(0).toUpperCase()}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div data-row-marquee-surface="true" className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 min-w-0">
-          {pinned && (
-            <Tooltip content={t("Pinned")} side="bottom">
-              <span className="shrink-0 theme-accent">
-                <Star size={13} fill="currentColor" strokeWidth={1.8} />
-              </span>
-            </Tooltip>
-          )}
-          {showPresence && presenceType >= 1 && (
-            <Tooltip content={presenceMeta.label} side="bottom">
-              <span
-                className={`w-1.5 h-1.5 rounded-full shrink-0 ${presenceMeta.dotClass} ${presenceType >= 1 ? "animate-pulse" : ""}`}
-                style={presenceMeta.dotStyle}
-              />
-            </Tooltip>
-          )}
-          <div className={`truncate leading-tight transition-colors duration-100 font-semibold ${compact ? "text-[15px]" : "text-lg"} ${selected ? "theme-accent" : "text-[var(--panel-fg)]"}`}>
-            {displayName}
-          </div>
-          {profile && (
-            <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide" style={{ color: profileColor, backgroundColor: `${profileColor}20`, border: `1px solid ${profileColor}55` }}>
-              {profile}
-            </span>
-          )}
-        </div>
-        {showUsername && (
-          <div className={`${compact ? "text-[12px]" : "text-sm"} theme-muted truncate leading-tight mt-0.5`}>
-            @{account.Username}
-          </div>
-        )}
-        <div className={`${compact ? "text-[12px] mt-0.5" : "text-sm mt-1"} theme-muted truncate leading-tight`}>
-          {description || t("No description")}
-        </div>
-      </div>
-
-      <div className={`account-row-actions ${compact ? "gap-6" : ""}`}>
-        <button type="button" className={`account-row-action-btn ${compact ? "account-row-action-btn-compact" : ""}`} onClick={handlePinClick} title={pinned ? t("Unpin account") : t("Pin account")}>
-          <Star size={16} strokeWidth={1.8} fill={pinned ? "currentColor" : "none"} />
-        </button>
-        <button type="button" className={`account-row-action-btn ${compact ? "account-row-action-btn-compact" : ""}`} onClick={handleJoinClick} title={t("Join Server")}>
-          <LogIn size={17} strokeWidth={1.8} />
-        </button>
-        <button type="button" className={`account-row-action-btn ${compact ? "account-row-action-btn-compact" : ""}`} onClick={handleBrowserClick} title={t("Open in Browser")}>
-          <UserRoundPlus size={17} strokeWidth={1.8} />
-        </button>
-        <button type="button" className={`account-row-action-btn ${compact ? "account-row-action-btn-compact" : ""}`} onClick={handleEditClick} title={t("Account Utilities")}>
-          <Pencil size={16} strokeWidth={1.8} />
-        </button>
-      </div>
-
-      <div className={`flex flex-shrink-0 items-end justify-center ${compact ? "w-14" : "w-20"}`}>
-        {isJoining ? (
-          <span className={`inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] theme-accent ${compact ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-xs"}`}>
-            <span className="w-2 h-2 border border-[var(--accent-color)] border-t-transparent rounded-full animate-spin" />
-            <span>{t("Join")}</span>
-          </span>
-        ) : (
-          <span className={`rounded-full border border-[var(--border-color)] bg-[var(--panel-soft)] theme-muted tabular-nums ${compact ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-xs"}`}>{timeAgo(account.LastUse)}</span>
-        )}
-      </div>
+      <span className="truncate">{!store.hideUsernames && account.Alias || "\u2014"}</span>
+      <span className="player-status">
+        <i style={{ background: !account.Valid ? "#ed4141" : isJoining || launchedLocally ? "#276df5" :
+          showPresence && !presenceType ? "#99999c" : "#05ad37" }} />{status}
+      </span>
+      <span className="truncate">{Number.isFinite(last.getTime()) ? `${day}, ${time}` : t("Never")}</span>
+      <button onClick={handlePinClick} title={pinned ? t("Unpin account") : t("Pin account")}>
+        <Star size={22} strokeWidth={1.7} fill={pinned ? "currentColor" : "none"}/>
+      </button>
+      <button onClick={handleContext} title={t("More actions")}><Ellipsis size={23}/></button>
     </div>
   );
 }

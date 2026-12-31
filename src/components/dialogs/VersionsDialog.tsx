@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { X, Download, Trash2, FolderOpen, Star, StarOff, Pencil, RefreshCw } from "lucide-react";
+import { X, Package, Download, Trash2, FolderOpen, Star, StarOff, Pencil, RefreshCw } from "lucide-react";
 import { useModalClose } from "../../hooks/useModalClose";
 import { useTr } from "../../i18n/text";
 import { useStore } from "../../store";
@@ -276,40 +276,31 @@ export function VersionsDialog({ open, onClose }: VersionsDialogProps) {
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[720px] h-[85vh] max-h-[820px] flex flex-col overflow-hidden ${
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet versions-sheet theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[720px] h-[85vh] max-h-[820px] flex flex-col overflow-hidden ${
           closing ? "animate-scale-out" : "animate-scale-in"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
           <h2 className="text-[15px] font-semibold text-zinc-100 tracking-tight">
             {t("Roblox Versions")}
           </h2>
           <button
-            onClick={handleClose}
+            aria-label="Close" onClick={handleClose}
             className="p-1 rounded-md text-zinc-600 hover:text-zinc-400 hover:bg-zinc-800 transition-colors"
           >
             <X size={16} strokeWidth={2} />
           </button>
         </div>
 
-        <div className="flex gap-1 px-5 pb-0 shrink-0">
-          {(["installed", "browse", "manual"] as TabId[]).map((id) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
-                tab === id
-                  ? "bg-zinc-800 text-zinc-100"
-                  : "text-zinc-500 hover:text-zinc-300"
-              }`}
-            >
+        <div className="panel-tabs">
+          {(["installed", "browse", "manual"] as TabId[]).map(id => (
+            <button key={id} aria-pressed={tab===id} onClick={() => setTab(id)}>
               {t(id === "installed" ? "Installed" : id === "browse" ? "Browse" : "Manual install")}
             </button>
           ))}
         </div>
-
-        <div className="h-px bg-zinc-800/60 mx-5 mt-2.5" />
 
         <div className="flex-1 overflow-y-auto px-5 py-3 min-h-0 space-y-3">
           {tab === "installed" && (
@@ -318,8 +309,14 @@ export function VersionsDialog({ open, onClose }: VersionsDialogProps) {
                 <div key={id}>{renderProgressLine(id)}</div>
               ))}
               {installed.length === 0 && activeInstalls.size === 0 && (
-                <div className="text-[12px] text-zinc-500 py-8 text-center">
-                  {t("No versions installed yet. Switch to Browse or Manual install to add one.")}
+                <div className="version-empty">
+                  <Package size={32} strokeWidth={1.6}/>
+                  <h3>{t("No managed versions")}</h3>
+                  <p>{t("Browse available Roblox versions or enter a version hash to install one.")}</p>
+                  <div>
+                    <button className="blue-action" onClick={()=>setTab("browse")}>{t("Browse versions")}</button>
+                    <button className="plain-action" onClick={()=>setTab("manual")}>{t("Manual install")}</button>
+                  </div>
                 </div>
               )}
               {installed.map((entry) => {

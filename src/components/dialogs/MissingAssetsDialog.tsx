@@ -131,15 +131,16 @@ export function MissingAssetsDialog() {
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[440px] max-h-[400px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet missingassets-sheet theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[440px] max-h-[400px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
           <h2 className="text-sm font-semibold text-zinc-100">
             {t("Missing Assets for {{username}}", { username: data.username })}
           </h2>
           <button
-            onClick={handleClose}
+            aria-label="Close" onClick={handleClose}
             className="text-zinc-600 hover:text-zinc-400 transition-colors"
           >
             <X size={16} strokeWidth={2} />

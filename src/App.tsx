@@ -1,3 +1,4 @@
+import { FriendsScreen } from "./components/FriendsScreen";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart";
 import { StoreProvider, useStore } from "./store";
@@ -5,22 +6,21 @@ import { PromptProvider } from "./hooks/usePrompt";
 import { PasswordScreen } from "./components/layout/PasswordScreen";
 import { EncryptionSetupScreen } from "./components/layout/EncryptionSetupScreen";
 import { FirstRunWalkthrough } from "./components/layout/FirstRunWalkthrough";
-import { AppSidebarNav } from "./components/layout/AppSidebarNav";
+import { AppNavigation } from "./components/layout/AppSidebarNav";
 import type { AppSection } from "./components/layout/AppSidebarNav";
 import { TitleBar } from "./components/layout/TitleBar";
 import { ModalWindowControls } from "./components/layout/ModalWindowControls";
 import { UpdateBanner } from "./components/layout/UpdateBanner";
 import { Toolbar } from "./components/layout/Toolbar";
-import { GlobalSearchPanel } from "./components/layout/GlobalSearchPanel";
+
 import { AccountList } from "./components/accounts/AccountList";
 import { ContextMenu } from "./components/menus/ContextMenu";
-import { DetailSidebar } from "./components/accounts/DetailSidebar";
+import { LaunchBar } from "./components/accounts/LaunchBar";
 import { StatusBar } from "./components/layout/StatusBar";
 import { UserMilestoneDialog } from "./components/layout/UserMilestoneDialog";
 import { IsolationProgressOverlay } from "./components/IsolationProgressOverlay";
 import { useTr } from "./i18n/text";
 import { ENABLE_NEXUS } from "./featureFlags";
-import appIcon from "../icon.png";
 
 const INITIAL_UPDATE_CHECK_DELAY_MS = 5000;
 const BACKGROUND_UPDATE_CHECK_INTERVAL_MS = 10 * 60 * 1000;
@@ -69,7 +69,7 @@ const ScriptsDialog = lazy(() =>
 
 function PanelFallback() {
   return (
-    <div className="theme-panel theme-border flex flex-1 items-center justify-center rounded-[24px]">
+    <div className="flex flex-1 items-center justify-center">
       <div className="text-sm theme-muted">Loading...</div>
     </div>
   );
@@ -78,7 +78,7 @@ function PanelFallback() {
 function StartupScreen() {
   return (
     <div className="startup-screen">
-      <img src={appIcon} alt="" className="startup-screen__logo" />
+      <span aria-hidden="true" className="brand-mark startup-screen__logo" />
     </div>
   );
 }
@@ -89,7 +89,7 @@ function AppContent() {
   const [currentSection, setCurrentSection] = useState<AppSection>("accounts");
   const [milestoneOpen, setMilestoneOpen] = useState(false);
   const milestoneShownRef = useRef(false);
-  const showAccountSidebar = store.sidebarOpen && store.selectedAccounts.length > 0;
+
   const hasCheckedForUpdatesRef = useRef(false);
   const updateCheckInFlightRef = useRef(false);
   const updatePromptArmedAtRef = useRef<number>(Date.now() + BACKGROUND_UPDATE_PROMPT_ARM_DELAY_MS);
@@ -233,11 +233,13 @@ function AppContent() {
     return (
       <div className="theme-app flex h-screen flex-col">
       <ModalWindowControls visible={anyModalOpen} />
-      <TitleBar controlsHidden={anyModalOpen} />
+      <TitleBar controlsHidden={anyModalOpen}>
+        <AppNavigation currentSection={currentSection} onNavigate={setCurrentSection} />
+      </TitleBar>
       <UpdateBanner />
 
       {store.error && (
-        <div className="mx-4 mt-3 rounded-2xl border border-red-500/25 bg-red-500/8 px-4 py-3 text-sm text-red-300 flex items-center justify-between animate-fade-in shadow-[0_18px_42px_rgba(127,29,29,0.16)]">
+        <div className="error-strip" role="alert">
           <span className="truncate">{store.error}</span>
           <div className="ml-2 flex items-center gap-2 shrink-0">
             {showCloseRobloxAction && (
@@ -261,20 +263,17 @@ function AppContent() {
       )}
 
       <div className="app-flow-shell flex flex-1 min-h-0">
-        <AppSidebarNav currentSection={currentSection} onNavigate={setCurrentSection} />
+
 
         <div className="workspace-shell min-w-0 flex-1">
           {currentSection === "accounts" ? (
-            <>
-              <div className="relative">
-                <Toolbar />
-                <GlobalSearchPanel onNavigateSection={setCurrentSection} />
-              </div>
-              <div className="account-stage flex flex-1 min-h-0 gap-4">
-                <AccountList />
-                {showAccountSidebar && <DetailSidebar />}
-              </div>
-            </>
+            <div className="account-stage flex flex-col flex-1 min-h-0">
+              <Toolbar />
+              <AccountList />
+              {store.selectedAccounts.length > 0 && <LaunchBar />}
+            </div>
+          ) : currentSection === "friends" ? (
+            <FriendsScreen />
           ) : currentSection === "servers" ? (
             <Suspense fallback={<PanelFallback />}>
               <ServerListScreen />
@@ -294,21 +293,22 @@ function AppContent() {
         </div>
       </div>
 
-      <StatusBar />
+      {store.bottingStatus?.active && <StatusBar />}
 
       <ContextMenu />
 
       {store.toasts.length > 0 && (
-        <div className="fixed bottom-10 right-4 z-[60] flex flex-col gap-1.5">
+        <div className="notice-stack">
           {store.toasts.map((toast) => (
             <div
               key={toast.id}
-              className="theme-panel theme-border min-w-[260px] max-w-[360px] rounded-lg px-4 py-3 text-xs shadow-xl backdrop-blur-lg animate-toast"
+              className="notice animate-toast" role="status"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="text-zinc-100">{toast.message}</div>
                 <button
                   type="button"
+                  aria-label={t("Dismiss")}
                   onClick={() => store.dismissToast(toast.id)}
                   className="shrink-0 text-zinc-500 hover:text-zinc-300 transition-colors"
                 >
@@ -327,13 +327,8 @@ function AppContent() {
                         void action.onClick();
                         store.dismissToast(toast.id);
                       }}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        action.intent === "primary"
-                          ? "bg-sky-500/18 text-sky-300 hover:bg-sky-500/26"
-                          : action.intent === "danger"
-                            ? "bg-red-500/16 text-red-300 hover:bg-red-500/24"
-                            : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
-                      }`}
+                      className="notice-action"
+                      data-intent={action.intent}
                     >
                       {action.label}
                     </button>
@@ -432,7 +427,7 @@ function AppContent() {
           onClick={store.closeModal}
         >
           <div
-            className="theme-panel theme-border rounded-xl p-5 max-w-2xl w-full mx-4 max-h-[80vh] flex flex-col shadow-2xl animate-scale-in"
+            className="app-sheet theme-panel theme-border rounded-xl p-5 max-w-2xl w-full mx-4 max-h-[80vh] flex flex-col shadow-2xl animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">

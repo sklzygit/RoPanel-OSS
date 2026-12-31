@@ -2917,12 +2917,13 @@ await ram.settings.set("endpoint", "http://127.0.0.1:3847/ram/bridge");
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border w-[1100px] h-[720px] max-w-[calc(100vw-20px)] max-h-[calc(100vh-20px)] rounded-2xl border shadow-2xl overflow-hidden flex flex-col ${
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet scripts-sheet theme-panel theme-border w-[1100px] h-[720px] max-w-[calc(100vw-20px)] max-h-[calc(100vh-20px)] rounded-2xl border shadow-2xl overflow-hidden flex flex-col ${
           closing ? "animate-scale-out" : "animate-scale-in"
         }`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="px-5 py-3 border-b theme-border flex items-center justify-between gap-3">
+        <div className="sheet-header px-5 py-3 border-b theme-border flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[15px] font-semibold text-zinc-100">{t("Scripts")}</div>
             <div className="text-[11px] text-zinc-500 truncate">

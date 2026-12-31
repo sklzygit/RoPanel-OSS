@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTr } from "../../i18n/text";
 import { Download, Upload, X } from "lucide-react";
 import { createEncryptedBackup, readEncryptedBackup } from "../../backup";
 import { saveSavedServerTargets } from "../../serverTargets";
@@ -7,6 +8,7 @@ import { useStore } from "../../store";
 import { invoke } from "@tauri-apps/api/core";
 
 export function BackupDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTr();
   const store = useStore(); const fileRef = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState(""); const [busy, setBusy] = useState(false);
   if (!open) return null;
@@ -33,10 +35,30 @@ export function BackupDialog({ open, onClose }: { open: boolean; onClose: () => 
       await store.loadAccounts(); store.addToast(`Backup restored (${backup.accounts.length} accounts)`); onClose();
     } catch (e) { store.addToast(`Backup restore failed: ${String(e)}`); } finally { setBusy(false); }
   };
-  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60" onClick={onClose}><div className="theme-panel w-[430px] rounded-2xl border theme-border p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
-    <div className="flex items-center justify-between"><div><div className="text-sm font-semibold">Encrypted Backups</div><div className="mt-1 text-xs theme-muted">Accounts, server data, activity, and watchlists are protected with your password.</div></div><button onClick={onClose}><X size={17}/></button></div>
-    <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Backup password" className="theme-input mt-5 w-full rounded-xl px-3 py-2.5 text-sm" />
-    <div className="mt-4 grid grid-cols-2 gap-2"><button disabled={busy} onClick={exportBackup} className="sidebar-btn sidebar-primary-btn"><Download size={14}/> Export backup</button><button disabled={busy} onClick={() => fileRef.current?.click()} className="sidebar-btn sidebar-secondary-btn"><Upload size={14}/> Restore backup</button></div>
-    <input ref={fileRef} type="file" accept=".ropanel-backup,application/json" className="hidden" onChange={e => { void importBackup(e.target.files?.[0]); e.currentTarget.value = ""; }} />
-  </div></div>;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={t("Backup & Restore")}
+        className="app-sheet backup-sheet theme-panel" onClick={e=>e.stopPropagation()}
+        onKeyDown={e=>{if(e.key==="Escape") onClose();}}>
+        <header className="sheet-header">
+          <h2>{t("Backup & Restore")}</h2>
+          <button aria-label={t("Close")} onClick={onClose}><X size={18}/></button>
+        </header>
+        <p>{t("Choose a password of at least 8 characters for a new backup, or enter the password for an existing backup.")}</p>
+        <label>{t("Backup password")}
+          <input autoFocus type="password" value={password} onChange={e=>setPassword(e.target.value)} className="theme-input" />
+        </label>
+        <footer>
+          <button disabled={busy} onClick={()=>fileRef.current?.click()} className="plain-action">
+            <Upload size={16}/>{t("Restore backup")}
+          </button>
+          <button disabled={busy} onClick={exportBackup} className="blue-action">
+            <Download size={16}/>{t("Export backup")}
+          </button>
+        </footer>
+        <input ref={fileRef} type="file" accept=".ropanel-backup,application/json" className="hidden"
+          onChange={e=>{void importBackup(e.target.files?.[0]);e.currentTarget.value="";}}/>
+      </div>
+    </div>
+  );
 }

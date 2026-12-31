@@ -28,7 +28,9 @@ export function GamesTab({
   const store = useStore();
   const searchTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const request = useRef(0);
   const searchGames = useCallback(async (keyword: string) => {
+    const id = ++request.current;
     setLoading(true);
     try {
       const searchResult: any = await invoke("search_games", {
@@ -37,6 +39,7 @@ export function GamesTab({
         start: 0,
       });
 
+      if (id !== request.current) return;
       const entries: GameEntry[] = [];
       const seen = new Set<number>();
 
@@ -84,7 +87,7 @@ export function GamesTab({
               placeId: game.placeId,
               userId: store.selectedAccount?.UserID || null,
             }).then((url) => {
-              if (url) {
+              if (url && id === request.current) {
                 setGames((prev) =>
                   prev.map((g) => (g.placeId === game.placeId ? { ...g, iconUrl: url } : g))
                 );
@@ -100,10 +103,15 @@ export function GamesTab({
   }, [addToast, store.selectedAccount, t]);
 
   useEffect(() => {
-    searchGames("");
-  }, []);
+    void searchGames(search);
+    return () => {
+      request.current++;
+      if (searchTimeout.current) clearTimeout(searchTimeout.current);
+    };
+  }, [store.selectedAccount?.UserID]);
 
   function handleSearchInput(value: string) {
+    request.current++;
     setSearch(value);
     if (searchTimeout.current) clearTimeout(searchTimeout.current);
     searchTimeout.current = setTimeout(() => searchGames(value), 400);
@@ -134,7 +142,7 @@ export function GamesTab({
             <span className="text-xs text-zinc-700">{t("No games found")}</span>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 px-1">
+          <div className="game-library">
             {games.map((game) => (
               <div
                 key={`${game.placeId}-${game.name}`}
@@ -182,9 +190,9 @@ export function GamesTab({
                 <Tooltip content={t("Join Game")}>
                   <button
                     onClick={(e) => { e.stopPropagation(); onJoinGame(game.placeId); }}
-                    className="shrink-0 w-7 h-7 rounded-md bg-emerald-600/20 hover:bg-emerald-600/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                    className="plain-action"
                   >
-                    <Play size={12} fill="currentColor" stroke="none" className="text-emerald-400" />
+                    <Play size={13} fill="currentColor" stroke="none" />{t("Join")}
                   </button>
                 </Tooltip>
               </div>

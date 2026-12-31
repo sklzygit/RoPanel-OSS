@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useStore } from "../../store";
+import { useJoinOnlineWarning } from "../../hooks/useJoinOnlineWarning";
+import { canLaunchWithoutPlaceId, useStore } from "../../store";
 import { useTr } from "../../i18n/text";
 import {
   duplicateSavedServerTarget,
@@ -29,6 +30,7 @@ interface EditorState {
 export function SavedServersTab({ addToast }: SavedServersTabProps) {
   const t = useTr();
   const store = useStore();
+  const confirmOnline = useJoinOnlineWarning();
   const [targets, setTargets] = useState<SavedServerTarget[]>(() => loadSavedServerTargets());
   const [selectedId, setSelectedId] = useState("");
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -63,6 +65,18 @@ export function SavedServersTab({ addToast }: SavedServersTabProps) {
     store.setLaunchData(target.launchData);
     setSelectedId(target.id);
     addToast(t("Applied saved target"));
+  }
+
+  async function joinTarget(target: SavedServerTarget) {
+    const userId = store.selectedAccount?.UserID;
+    if (!userId) return addToast(t("Select an account first"));
+    const placeId = Number(target.placeId);
+    if (!(placeId > 0) && !canLaunchWithoutPlaceId(target.jobId)) {
+      return addToast(t("Enter a valid Place ID"));
+    }
+    if (!(await confirmOnline([userId]))) return;
+    setSelectedId(target.id);
+    await store.joinServer(userId, { placeId: placeId || 0, jobId: target.jobId, launchData: target.launchData });
   }
 
   function startCreate() {
@@ -377,6 +391,7 @@ export function SavedServersTab({ addToast }: SavedServersTabProps) {
             return (
               <div
                 key={target.id}
+                data-selected={active}
                 className={`group flex items-center gap-3 rounded-lg border px-3 py-2 transition-all ${
                   active
                     ? "border-sky-500/35 bg-sky-500/[0.08]"
@@ -409,17 +424,13 @@ export function SavedServersTab({ addToast }: SavedServersTabProps) {
                           {target.category}
                         </span>
                       )}
-                      {active && (
-                        <span className="rounded-full bg-sky-500/12 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-sky-300">
-                          {t("Active")}
-                        </span>
-                      )}
+
                     </div>
 
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-zinc-500">
-                      <span className="font-mono">p:{target.placeId || "-"}</span>
-                      {hasJob && <span className="font-mono truncate max-w-[26rem]">j:{target.jobId}</span>}
-                      {hasData && <span className="font-mono truncate max-w-[18rem]">d:{target.launchData}</span>}
+                      <span className="font-mono">{t("Place ID")} {target.placeId || "-"}</span>
+                      {hasJob && <span className="font-mono truncate max-w-[26rem]">{t("Custom server")}</span>}
+                      {hasData && <span className="font-mono truncate max-w-[18rem]">{t("Launch data")}</span>}
                     </div>
                   </div>
                 </button>
@@ -432,9 +443,8 @@ export function SavedServersTab({ addToast }: SavedServersTabProps) {
                   >
                     <Star size={12} fill={target.favorite ? "currentColor" : "none"} strokeWidth={1.8} />
                   </button>
-                  <div className="shrink-0 text-[10px] text-zinc-600">
-                    {new Date(target.updatedAt).toLocaleDateString()}
-                  </div>
+                  <button className="plain-action" disabled={store.joiningAccounts.size > 0}
+                    onClick={() => void joinTarget(target)}>{t("Join")}</button>
                 </div>
               </div>
             );

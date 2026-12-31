@@ -1,27 +1,38 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useTr } from "../../i18n/text";
 import { Tooltip } from "../ui/Tooltip";
 
-const APPEARANCE_KEY = "ropanel:appearance";
+const APPEARANCE_KEY = "ropanel:porcelain-appearance";
 type Appearance = "light" | "dark";
 
 function readAppearance(): Appearance {
   const saved = window.localStorage.getItem(APPEARANCE_KEY);
   if (saved === "light" || saved === "dark") return saved;
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "light";
 }
 
 function applyAppearance(appearance: Appearance) {
   document.documentElement.dataset.appearance = appearance;
 }
 
-export function AppearanceToggle() {
+applyAppearance(readAppearance());
+
+export function AppearanceToggle({ choices = false }: { choices?: boolean }) {
+  const t = useTr();
   const [appearance, setAppearance] = useState<Appearance>(() => readAppearance());
 
   useEffect(() => {
     applyAppearance(appearance);
     window.localStorage.setItem(APPEARANCE_KEY, appearance);
   }, [appearance]);
+
+  if (choices) return (
+    <div className="appearance-choices">
+      <button aria-pressed={appearance === "light"} onClick={() => setAppearance("light")}><Sun size={17}/>{t("Light")}</button>
+      <button aria-pressed={appearance === "dark"} onClick={() => setAppearance("dark")}><Moon size={17}/>{t("Dark")}</button>
+    </div>
+  );
 
   const next = appearance === "dark" ? "light" : "dark";
   return (

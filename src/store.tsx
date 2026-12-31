@@ -29,7 +29,6 @@ import {
 } from "./updaterChannels";
 import { recordRecentGame } from "./components/server-list/types";
 import { recordActivity } from "./activity";
-import { APP_REPO_URL } from "./brand";
 
 interface PresenceEntry {
   userId?: number;
@@ -183,6 +182,10 @@ export interface StoreValue {
   navigateSelection: (direction: "up" | "down", shift: boolean) => void;
   orderedUserIds: number[];
 
+  accountFilter: { group?: string; pinned?: boolean };
+  setAccountFilter: (filter: { group?: string; pinned?: boolean }) => void;
+  nameOrder: "asc" | "desc" | null;
+  setNameOrder: (order: "asc" | "desc" | null) => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   showGroups: boolean;
@@ -223,8 +226,8 @@ export interface StoreValue {
   presenceByUserId: Map<number, number>;
   launchedByProgram: Set<number>;
 
-  joinServer: (userId: number) => Promise<void>;
-  launchMultiple: (userIds: number[]) => Promise<void>;
+  joinServer: (userId: number, target?: { placeId: number; jobId?: string; launchData?: string }) => Promise<void>;
+  launchMultiple: (userIds: number[], preset?: LaunchPreset) => Promise<void>;
   restartRobloxClients: (userIds: number[]) => Promise<void>;
   focusRobloxClient: (userId: number) => Promise<boolean>;
   killAllRobloxProcesses: () => Promise<void>;
@@ -400,6 +403,8 @@ export function extractPlaceIdFromLaunchInput(raw: string): number | null {
   return null;
 }
 
+export type LaunchPreset = { placeId: string; jobId: string; launchData: string; delay: number };
+
 function parseLaunchPlaceId(rawPlaceId: string, rawJobId: string): number {
   const normalized = rawPlaceId.trim();
   const value = Number.parseInt(normalized, 10);
@@ -422,6 +427,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [lastClickedId, setLastClickedId] = useState<number | null>(null);
+  const [accountFilter, setAccountFilter] = useState<{ group?: string; pinned?: boolean }>({});
+  const [nameOrder, setNameOrder] = useState<"asc" | "desc" | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showGroups, setShowGroups] = useState(true);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -453,7 +460,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const [shuffleJobId, setShuffleJobId] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [settings, setSettings] = useState<Record<string, Record<string, string>> | null>(null);
   const [platformCapabilities, setPlatformCapabilities] = useState<PlatformCapabilities | null>(null);
   const [theme, setThemeState] = useState<ThemeData | null>(null);
@@ -534,16 +541,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   const filteredAccounts = useMemo(() => {
-    if (!searchQuery) return accounts;
+    const visible = accounts.filter(a =>
+      (!accountFilter.pinned || isPinnedAccount(a)) &&
+      (!accountFilter.group || (a.Group || "Default") === accountFilter.group)
+    );
+    if (nameOrder) visible.sort((a, b) => a.Username.localeCompare(b.Username) * (nameOrder === "asc" ? 1 : -1));
+    if (!searchQuery) return visible;
     const q = searchQuery.toLowerCase();
-    return accounts.filter(
+    return visible.filter(
       (a) =>
         (a.Username || "").toLowerCase().includes(q) ||
         (a.Alias || "").toLowerCase().includes(q) ||
         (a.Description || "").toLowerCase().includes(q) ||
         (a.Group || "").toLowerCase().includes(q)
     );
-  }, [accounts, searchQuery]);
+  }, [accounts, searchQuery, accountFilter, nameOrder]);
 
   const groups = useMemo(() => {
     if (!showGroups) {
@@ -568,11 +580,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { sortKey, displayName } = parseGroupName(key);
       const pinned = accts.filter(isPinnedAccount);
       const normal = accts.filter((account) => !isPinnedAccount(account));
-      parsed.push({ key, displayName, sortKey, accounts: [...pinned, ...normal] });
+      parsed.push({ key, displayName, sortKey, accounts: nameOrder ? accts : [...pinned, ...normal] });
     }
     parsed.sort((a, b) => a.sortKey - b.sortKey || a.displayName.localeCompare(b.displayName));
     return parsed;
-  }, [filteredAccounts, showGroups]);
+  }, [filteredAccounts, showGroups, nameOrder]);
 
   const orderedUserIds = useMemo(() => {
     const ids: number[] = [];
@@ -899,7 +911,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   async function updateAccountWithUndo(account: Account, successMessage = tr("Account updated")) {
     const previousAccounts = cloneAccountsSnapshot(accountsRef.current);
     const previousSelection = [...selectedIdsRef.current];
-    await updateAccount(account);
+    if (!await persistAccount(account)) return;
     addToast({
       message: successMessage,
       tone: "success",
@@ -987,11 +999,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   async function updateAccount(account: Account) {
+    await persistAccount(account);
+  }
+
+  async function persistAccount(account: Account) {
     try {
       await invoke("update_account", { account });
       setAccounts((prev) => prev.map((a) => (a.UserID === account.UserID ? account : a)));
+      return true;
     } catch (e) {
       setError(String(e));
+      return false;
     }
   }
 
@@ -1110,7 +1128,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function joinServer(userId: number) {
+  async function joinServer(userId: number, target?: { placeId: number; jobId?: string; launchData?: string }) {
     clearLaunchTimeout();
     setJoiningAccounts(new Set([userId]));
     setLaunchProgress({
@@ -1124,13 +1142,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setActionStatusMessage(tr("Launching {{name}}...", { name: accountName }), "info", 5000);
 
     try {
-      const rawJobId = jobId.trim();
-      const pid = parseLaunchPlaceId(placeId, rawJobId);
+      const rawJobId = target ? target.jobId ?? "" : jobId.trim();
+      const pid = target?.placeId ?? parseLaunchPlaceId(placeId, rawJobId);
       let resolvedJobId = rawJobId;
       let joinVip = false;
       let linkCode = "";
 
-      if (!shuffleJobId) {
+      if (target || !shuffleJobId) {
         const vipPrefix = rawJobId.match(/^vip:\s*(.+)$/i);
         if (vipPrefix?.[1]) {
           joinVip = true;
@@ -1153,11 +1171,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         userId,
         placeId: pid,
         jobId: resolvedJobId,
-        launchData,
+        launchData: target ? target.launchData ?? "" : launchData,
         followUser: false,
         joinVip,
         linkCode,
-        shuffleJob: shuffleJobId,
+        shuffleJob: target ? false : shuffleJobId,
       });
       await loadAccounts();
       if (pid > 0) {
@@ -1188,7 +1206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }, 7000);
   }
 
-  async function launchMultiple(userIds: number[]) {
+  async function launchMultiple(userIds: number[], preset?: LaunchPreset) {
     if (userIds.length === 0) return;
     if (userIds.length > 1 && platformCapabilities?.os === "linux" && !platformCapabilities.supportsMultiLaunch) {
       const message =
@@ -1211,13 +1229,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setActionStatusMessage(tr("Launching {{count}} accounts...", { count: userIds.length }), "info", 5000);
 
     try {
-      const pid = parseLaunchPlaceId(placeId, jobId);
-      const effectiveJobId = shuffleJobId ? "" : jobId;
+      const pid = parseLaunchPlaceId(preset?.placeId ?? placeId, preset?.jobId ?? jobId);
+      const effectiveJobId = preset?.jobId ?? (shuffleJobId ? "" : jobId);
       await invoke("launch_multiple", {
         userIds,
         placeId: pid,
         jobId: effectiveJobId,
-        launchData,
+        launchData: preset?.launchData ?? launchData,
+        presetDelay: preset?.delay ?? null,
       });
       await loadAccounts();
       if (pid > 0) {
@@ -1707,6 +1726,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!needs) {
           loadedAccounts = await invoke<Account[]>("get_accounts");
           setAccounts(loadedAccounts);
+          const initial = loadedAccounts.find(a => a.Valid && isPinnedAccount(a)) || loadedAccounts.find(a => a.Valid);
+          if (initial) selectSingle(initial.UserID);
           setError(null);
           loadAvatars(loadedAccounts);
           accountsLoaded = true;
@@ -2261,7 +2282,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     options?: { openDialog?: boolean }
   ) => {
     const releaseChannel = normalizeUpdaterReleaseChannel(
-      channels?.releaseChannel ?? "beta"
+      channels?.releaseChannel ?? "stable"
     );
     const featureChannel = normalizeUpdaterFeatureChannel(
       channels?.featureChannel ?? "standard"
@@ -2314,31 +2335,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const openUpdatePreviewDialog = useCallback(() => {
     const previewBody = [
-      "> [!WARNING]",
-      "> This is a beta release. Missing features, bugs and crashes are possible. Run at your own risk.",
-      "",
-      "Channel: Beta",
-      "Release commit: d9530e6",
-      "Release commit message: Initial branded fork preview",
-      "App version: 4.0.1",
-      "",
-      "## What's Changed",
-      "",
-      "* refine desktop workflows and visual polish",
-      "* fix(update-dialog): render release notes with GitHub-style bullets, callouts, and links",
-      "* chore(ui): improve update modal note spacing for long changelogs",
-      "",
-      APP_REPO_URL
-        ? `Full Changelog: ${APP_REPO_URL}/compare/v4.0.0-beta...v4.0.1-beta`
-        : "Full Changelog: configure your repository URL in src/brand.ts",
+      "## What's new",
+      "- Find and join friends from the Friends tab.",
+      "- Save accounts and destinations in session presets.",
+      "- Launch favorites and recent games with Quick Play.",
     ].join("\n");
 
     setUpdateInfo({
-      version: "4.0.1-beta",
-      currentVersion: "4.0.0",
+      version: "4.2.0",
+      currentVersion: "4.1.29",
       date: new Date().toISOString(),
       body: previewBody,
-      releaseChannel: "beta",
+      releaseChannel: "stable",
       featureChannel: "standard",
     });
     setUpdateDialogOpen(true);
@@ -2365,6 +2373,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSelectedIds,
     navigateSelection,
     orderedUserIds,
+    accountFilter, setAccountFilter, nameOrder, setNameOrder,
     searchQuery,
     setSearchQuery,
     showGroups,

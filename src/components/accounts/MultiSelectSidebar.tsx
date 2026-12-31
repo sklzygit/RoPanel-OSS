@@ -27,7 +27,7 @@ export function MultiSelectSidebar() {
   const [accountsExpanded, setAccountsExpanded] = useState(false);
   const [savingLaunchFields, setSavingLaunchFields] = useState(false);
   const [savedTargets, setSavedTargets] = useState<SavedServerTarget[]>(() => loadSavedServerTargets());
-  const [savedTargetId, setSavedTargetId] = useState("");
+
 
   const previewAccounts = accounts.slice(0, 5);
   const remaining = count - previewAccounts.length;
@@ -68,15 +68,9 @@ export function MultiSelectSidebar() {
     return unsubscribe;
   }, []);
 
-  useEffect(() => {
-    if (!savedTargets.length) {
-      setSavedTargetId("");
-      return;
-    }
-    if (!savedTargets.some((target) => target.id === savedTargetId)) {
-      setSavedTargetId(savedTargets[0].id);
-    }
-  }, [savedTargets, savedTargetId]);
+  const savedTargetId = savedTargets.find(target =>
+    target.placeId === store.placeId && target.jobId === store.jobId && target.launchData === store.launchData
+  )?.id ?? "";
 
   async function handleJoin() {
     const ids = accounts.map((a) => a.UserID);
@@ -170,7 +164,7 @@ export function MultiSelectSidebar() {
   }
 
   function handleApplySavedTarget(targetId: string) {
-    setSavedTargetId(targetId);
+
     const target = savedTargets.find((item) => item.id === targetId);
     if (!target) {
       return;
@@ -182,27 +176,12 @@ export function MultiSelectSidebar() {
   }
 
   return (
-    <div data-tour="launch-sidebar" className="sidebar-shell w-[360px] flex flex-col shrink-0 animate-slide-right">
+    <div  className="sidebar-shell w-[360px] flex flex-col shrink-0 animate-slide-right">
       <div className="sidebar-hero">
-        <div className="sidebar-kicker">{t("Selection Summary")}</div>
-        <div className="sidebar-hero-title">{t("Batch Controls")}</div>
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-sm font-medium text-[var(--panel-fg)]">
-              {count} selected
-            </div>
-            <div className="theme-muted text-[11px] mt-0.5">
-              {t("Ctrl+click to toggle, Shift+click for range")}
+        <div className="batch-heading">
+          <h2>{t("{{count}} selected", {count})}</h2>
+          <button onClick={store.deselectAll}>{t("Clear")}</button>
         </div>
-      </div>
-          <button
-            onClick={store.deselectAll}
-            className="theme-btn-ghost text-[11px] transition-colors px-2 py-0.5 rounded"
-          >
-            {t("Clear")}
-          </button>
-        </div>
-
         <div
           className={`mt-3 flex flex-col gap-1 overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${
             accountsExpanded
@@ -277,11 +256,7 @@ export function MultiSelectSidebar() {
                   })),
                 ]}
                 onChange={(value) => {
-                  if (!value) {
-                    setSavedTargetId("");
-                    return;
-                  }
-                  handleApplySavedTarget(value);
+                  if (value) handleApplySavedTarget(value);
                 }}
                 className="flex-1"
                 disabled={savedTargets.length === 0}

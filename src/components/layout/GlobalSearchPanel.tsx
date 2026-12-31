@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Search, User, Server, Settings, Sparkles, Palette, Download } from "lucide-react";
+import { Search, User, Users, Server, Settings, Sparkles, Palette, Download } from "lucide-react";
 import { useStore } from "../../store";
 import type { AppSection } from "./AppSidebarNav";
 import { loadSavedServerTargets } from "../../serverTargets";
@@ -36,6 +36,13 @@ export function GlobalSearchPanel({
       .slice(0, 6);
 
     const actionDefinitions: SearchActionResult[] = [
+      {
+        key: "open-friends",
+        label: t("Open Friends"),
+        sublabel: t("See who is online"),
+        icon: <Users size={14} strokeWidth={1.7} />,
+        run: () => onNavigateSection("friends"),
+      },
       {
         key: "open-servers",
         label: t("Open Servers"),
@@ -93,9 +100,9 @@ export function GlobalSearchPanel({
     results.actions.length > 0;
 
   return (
-    <div className="theme-panel theme-border absolute left-0 right-0 top-[calc(100%+10px)] z-40 rounded-2xl border border-zinc-800/70 bg-zinc-950/90 p-2 shadow-2xl backdrop-blur-xl">
+    <div className="search-results menu-surface">
       {!hasResults ? (
-        <div className="flex items-center gap-2 rounded-xl px-3 py-3 text-[12px] text-zinc-500">
+        <div className="flex items-center gap-2 p-3 text-sm">
           <Search size={14} strokeWidth={1.7} />
           <span>{t("No results")}</span>
         </div>
@@ -108,21 +115,25 @@ export function GlobalSearchPanel({
                   key={account.UserID}
                   type="button"
                   onClick={() => {
+                    store.setAccountFilter({});
+                    store.setSidebarOpen(false);
                     store.selectSingle(account.UserID);
                     onNavigateSection("accounts");
                     store.setSearchQuery("");
                   }}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-zinc-800/70"
+                  className="search-result"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-zinc-500">
-                    <User size={14} strokeWidth={1.7} />
+                  <span className="result-icon">
+                    {!store.hideUsernames && store.avatarUrls.get(account.UserID)
+                      ? <img alt="" src={store.avatarUrls.get(account.UserID)}/>
+                      : <User size={17} />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] text-zinc-200">
-                      {account.Alias || account.Username}
+                    <span className="block truncate">
+                      {store.hideUsernames ? "********" : account.Alias || account.Username}
                     </span>
-                    <span className="block truncate text-[10px] text-zinc-500">
-                      @{account.Username}
+                    <span className="result-detail truncate">
+                      @{store.hideUsernames ? "********" : account.Username}
                     </span>
                   </span>
                 </button>
@@ -140,19 +151,20 @@ export function GlobalSearchPanel({
                     store.setPlaceId(target.placeId);
                     store.setJobId(target.jobId);
                     store.setLaunchData(target.launchData);
+                    store.setShuffleJobId(false);
                     onNavigateSection("accounts");
                     store.setSearchQuery("");
                     store.addToast(t("Applied saved target"));
                   }}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-zinc-800/70"
+                  className="search-result"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-zinc-500">
+                  <span className="result-icon">
                     <Server size={14} strokeWidth={1.7} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] text-zinc-200">{target.name}</span>
-                    <span className="block truncate text-[10px] text-zinc-500 font-mono">
-                      p:{target.placeId || "-"} {target.jobId ? `j:${target.jobId}` : ""}
+                    <span className="block truncate">{target.name}</span>
+                    <span className="result-detail truncate">
+                      {target.placeId ? t("Place {{id}}", { id: target.placeId }) : t("Private server")}
                     </span>
                   </span>
                 </button>
@@ -170,12 +182,12 @@ export function GlobalSearchPanel({
                     action.run();
                     store.setSearchQuery("");
                   }}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-zinc-800/70"
+                  className="search-result"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-zinc-500">{action.icon}</span>
+                  <span className="result-icon">{action.icon}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[12px] text-zinc-200">{action.label}</span>
-                    <span className="block truncate text-[10px] text-zinc-500">{action.sublabel}</span>
+                    <span className="block truncate">{action.label}</span>
+                    <span className="result-detail truncate">{action.sublabel}</span>
                   </span>
                 </button>
               ))}
@@ -190,7 +202,7 @@ export function GlobalSearchPanel({
 function SearchSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
+      <div className="result-label">
         {title}
       </div>
       <div className="flex flex-col gap-1">{children}</div>

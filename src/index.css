@@ -141,10 +141,7 @@ body {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 76%, rgba(28, 46, 84, 0.2), transparent 22%),
-    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.015), transparent 48%),
-    linear-gradient(180deg, #0a0f18 0%, #0a0f18 100%);
+  background: var(--paper);
 }
 
 .startup-screen__logo {

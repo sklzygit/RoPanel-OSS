@@ -39,9 +39,10 @@ export function Select({ value, options, onChange, className = "", disabled = fa
   }, [open]);
 
   return (
-    <div ref={ref} className={`relative theme-modal-scope ${className}`}>
+    <div ref={ref} className={`select-field relative theme-modal-scope ${className}`}>
       <button
         type="button"
+        aria-expanded={open}
         disabled={disabled}
         onClick={() => {
           if (disabled) return;
@@ -61,6 +62,7 @@ export function Select({ value, options, onChange, className = "", disabled = fa
           {options.map((o) => (
             <button
               key={o.value}
+              aria-pressed={o.value === value}
               onClick={() => { onChange(o.value); setOpen(false); }}
               className={`w-full text-left px-2.5 py-1.5 text-xs transition-colors ${
                 o.value === value

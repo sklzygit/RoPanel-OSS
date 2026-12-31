@@ -440,6 +440,28 @@ async fn join_group(
 }
 
 #[tauri::command]
+async fn list_friends(
+    state: tauri::State<'_, AccountStore>,
+    user_id: i64,
+) -> Result<Vec<api::roblox::UserLookupResult>, String> {
+    run_with_session_retry(state.inner(), user_id, |cookie| async move {
+        api::roblox::list_friends(&cookie, user_id).await
+    }).await
+}
+
+#[tauri::command]
+async fn friend_presence(
+    state: tauri::State<'_, AccountStore>,
+    user_id: i64,
+    friend_ids: Vec<i64>,
+) -> Result<Vec<api::roblox::UserPresence>, String> {
+    run_with_session_retry(state.inner(), user_id, |cookie| {
+        let ids = &friend_ids;
+        async move { api::roblox::friend_presence(&cookie, ids).await }
+    }).await
+}
+
+#[tauri::command]
 async fn get_presence(user_ids: Vec<i64>) -> Result<Vec<api::roblox::UserPresence>, String> {
     api::roblox::get_presence(&user_ids).await
 }

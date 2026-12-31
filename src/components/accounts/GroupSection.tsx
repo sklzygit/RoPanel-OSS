@@ -1,4 +1,4 @@
-import { Check, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useStore } from "../../store";
 import type { ParsedGroup } from "../../types";
 import { AccountRow } from "./AccountRow";
@@ -18,7 +18,7 @@ export function GroupSection({
   const t = useTr();
   const store = useStore();
   const showHeader = group.key !== "__all__" && store.showGroups && (store.theme?.show_headers ?? true);
-  const compact = store.accountListLayout === "compact";
+
 
   function handleDragOver(e: React.DragEvent) {
     e.preventDefault();
@@ -30,26 +30,19 @@ export function GroupSection({
     onDrop(group.key);
   }
 
-  const groupIds = group.accounts.map((a) => a.UserID);
-  const allSelected = groupIds.length > 0 && groupIds.every((id) => store.selectedIds.has(id));
-  const someSelected = groupIds.some((id) => store.selectedIds.has(id));
-  const multiMode = store.selectedIds.size > 1;
-
-  function handleGroupCheckbox(e: React.MouseEvent) {
+  function toggleSelection(e: React.MouseEvent) {
     e.stopPropagation();
-    if (allSelected) {
-      const next = new Set(store.selectedIds);
-      groupIds.forEach((id) => next.delete(id));
-      store.setSelectedIds(next);
-    } else {
-      const next = new Set(store.selectedIds);
-      groupIds.forEach((id) => next.add(id));
-      store.setSelectedIds(next);
+    const ids = new Set(store.selectedIds);
+    const remove = group.accounts.every(a => ids.has(a.UserID));
+    for (const a of group.accounts) {
+      if (remove) ids.delete(a.UserID);
+      else ids.add(a.UserID);
     }
+    store.setSelectedIds(ids);
   }
 
   return (
-    <div className={`group-shell ${compact ? "group-shell-compact" : ""}`}>
+    <div className="player-group">
       {showHeader && (
         <div
           data-group-header="true"
@@ -61,44 +54,19 @@ export function GroupSection({
           onDragOver={handleDragOver}
           onDrop={handleDrop}
         >
-          <div className={`shrink-0 overflow-hidden transition-all duration-150 ease-out ${
-            multiMode ? "w-3.5 opacity-100" : "w-0 opacity-0"
-          }`}>
-            <div
-              className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all duration-100 cursor-pointer ${
-                allSelected ? "" : someSelected ? "" : "theme-border group-hover:brightness-110"
-              }`}
-              style={
-                allSelected
-                  ? { backgroundColor: "var(--accent-color)", borderColor: "var(--accent-color)" }
-                  : someSelected
-                  ? { backgroundColor: "var(--accent-soft)", borderColor: "var(--accent-strong)" }
-                  : undefined
-              }
-              onClick={handleGroupCheckbox}
-            >
-              {allSelected && (
-                <Check size={8} stroke="var(--forms-bg)" strokeWidth={3.5} />
-              )}
-              {someSelected && !allSelected && (
-                <div className="w-1.5 h-1.5 rounded-sm bg-[var(--accent-color)]" />
-              )}
-            </div>
-          </div>
-          <ChevronRight size={12} fill="currentColor" stroke="none" className={`theme-muted transition-transform duration-200 ${collapsed ? "" : "rotate-90"}`} />
+          <ChevronRight size={21} className={collapsed ? "" : "rotate-90"} />
           <span className="theme-label font-medium">{group.displayName === "Default" ? t("Default") : group.displayName}</span>
-          <span className="account-group-count">{group.accounts.length}</span>
+          <button className="account-group-count" title={t("Toggle group selection")}
+            onClick={toggleSelection}>{group.accounts.length}</button>
         </div>
       )}
 
       <div
-        className={`overflow-hidden transition-all duration-200 ${
-          showHeader && collapsed ? "max-h-0 opacity-0" : "max-h-[9999px] opacity-100"
-        }`}
+        hidden={showHeader && collapsed}
         onDragOver={!showHeader ? handleDragOver : undefined}
         onDrop={!showHeader ? handleDrop : undefined}
       >
-        <div className={`flex flex-col ${compact ? "gap-1.5" : "gap-3"}`}>
+        <div className="player-rows">
           {group.accounts.map((account) => (
             <AccountRow key={account.UserID} account={account} />
           ))}

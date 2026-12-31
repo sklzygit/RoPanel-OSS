@@ -649,10 +649,11 @@ export function UpdateDialog() {
       onClick={dismissible ? handleClose : undefined}
     >
       <div
-        className={`theme-panel theme-border rounded-xl w-full max-w-lg mx-4 shadow-2xl flex flex-col ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`app-sheet update-sheet theme-panel theme-border rounded-xl w-full max-w-lg mx-4 shadow-2xl flex flex-col ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-5 pb-3">
+        <div className="sheet-header flex items-center justify-between px-5 pt-5 pb-3">
           <div>
             <h2 className="text-sm font-semibold text-[var(--panel-fg)]">{t("Required Update")}</h2>
             <div className="mt-1 text-[11px] theme-muted">
@@ -663,7 +664,7 @@ export function UpdateDialog() {
             </div>
           </div>
           {dismissible && (
-            <button onClick={handleClose} className="theme-muted hover:opacity-100 transition-opacity">
+            <button aria-label="Close" onClick={handleClose} className="theme-muted hover:opacity-100 transition-opacity">
               <X size={16} strokeWidth={2} />
             </button>
           )}

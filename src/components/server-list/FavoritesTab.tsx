@@ -6,11 +6,12 @@ import { loadFavorites, saveFavorites } from "./types";
 import { FavoriteContextMenu } from "./FavoriteContextMenu";
 
 export interface FavoritesTabProps {
+  onJoinGame?: (id: number) => void;
   onSelectGame: (placeId: number) => void;
   addToast: (msg: string) => void;
 }
 
-export function FavoritesTab({
+export function FavoritesTab({ onJoinGame,
   onSelectGame,
   addToast,
 }: FavoritesTabProps) {
@@ -78,6 +79,7 @@ export function FavoritesTab({
                 <div className="text-[12px] text-zinc-200 truncate">{game.name}</div>
                 <div className="text-[10px] text-zinc-600 font-mono">{t("ID: {{id}}", { id: game.placeId })}</div>
               </div>
+              {onJoinGame && <button className="plain-action" onClick={e => { e.stopPropagation(); onJoinGame(game.placeId); }}>{t("Join")}</button>}
               {game.privateServer && (
                 <span className="text-[9px] text-amber-400/70 bg-amber-500/10 px-1.5 py-0.5 rounded">{t("VIP")}</span>
               )}
@@ -91,7 +93,7 @@ export function FavoritesTab({
           x={contextMenu.x}
           y={contextMenu.y}
           onClose={() => setContextMenu(null)}
-          onJoin={() => onSelectGame(contextMenu.game.placeId)}
+          onJoin={() => (onJoinGame ?? onSelectGame)(contextMenu.game.placeId)}
           onRename={() => handleRename(contextMenu.game)}
           onRemove={() => handleRemove(contextMenu.game)}
           onCopyPlaceId={() => {

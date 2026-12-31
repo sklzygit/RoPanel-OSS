@@ -308,13 +308,14 @@ export function NexusDialog({ open, onClose }: { open: boolean; onClose: () => v
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[780px] h-[580px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet nexus-sheet theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[780px] h-[580px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => {
           e.stopPropagation();
           setContextMenu(null);
         }}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-2 shrink-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-2 shrink-0">
           <div className="flex items-center gap-3">
             <h2 className="text-[15px] font-semibold text-zinc-100 tracking-tight">{tr("Account Control")}</h2>
             <div className="flex items-center gap-1.5">

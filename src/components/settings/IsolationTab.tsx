@@ -147,19 +147,11 @@ export function IsolationTab({ s }: { s: UseSettingsReturn }) {
         {modeOptions.map((opt) => (
           <button
             key={opt.value}
+            aria-pressed={opt.active}
             type="button"
             onClick={() => s.set("Isolation", "Mode", opt.value)}
-            className={`flex items-start gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
-              opt.active
-                ? "border-sky-500/40 bg-sky-500/10"
-                : "border-zinc-800/60 bg-zinc-900/30 hover:border-zinc-700"
-            }`}
+            className="isolation-option"
           >
-            <div
-              className={`mt-1 h-3 w-3 shrink-0 rounded-full border ${
-                opt.active ? "border-sky-400 bg-sky-400" : "border-zinc-600"
-              }`}
-            />
             <div className="min-w-0">
               <div className="text-[13px] text-zinc-200">{opt.label}</div>
               <div className="mt-0.5 text-[11px] text-zinc-500">{opt.desc}</div>

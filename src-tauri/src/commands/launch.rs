@@ -387,10 +387,14 @@ async fn launch_multiple(
     place_id: i64,
     job_id: String,
     launch_data: String,
+    preset_delay: Option<u64>,
 ) -> Result<(), String> {
     use platform::windows;
 
-    let delay = settings.get_int("General", "AccountJoinDelay").unwrap_or(8) as u64;
+    // A preset supplies one destination and delay for the whole session.
+    let delay = preset_delay.unwrap_or_else(|| {
+        settings.get_int("General", "AccountJoinDelay").unwrap_or(8) as u64
+    });
     let multi_rbx = settings.get_bool("General", "EnableMultiRbx");
     let delay = if multi_rbx { delay.max(12) } else { delay };
     let async_join = settings.get_bool("General", "AsyncJoin");
@@ -425,11 +429,11 @@ async fn launch_multiple(
         }
 
         let account = accounts.iter().find(|a| a.user_id == uid);
-        let acct_place = account
+        let acct_place = account.filter(|_| preset_delay.is_none())
             .and_then(|a| a.fields.get("SavedPlaceId"))
             .and_then(|v| v.parse::<i64>().ok())
             .unwrap_or(place_id);
-        let acct_job = account
+        let acct_job = account.filter(|_| preset_delay.is_none())
             .and_then(|a| a.fields.get("SavedJobId"))
             .map(|v| v.clone())
             .unwrap_or_else(|| job_id.clone());
@@ -654,12 +658,16 @@ async fn launch_multiple(
     place_id: i64,
     job_id: String,
     launch_data: String,
+    preset_delay: Option<u64>,
 ) -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         use platform::macos;
 
-        let delay = settings.get_int("General", "AccountJoinDelay").unwrap_or(8) as u64;
+        // A preset supplies one destination and delay for the whole session.
+        let delay = preset_delay.unwrap_or_else(|| {
+            settings.get_int("General", "AccountJoinDelay").unwrap_or(8) as u64
+        });
         let multi_rbx = settings.get_bool("General", "EnableMultiRbx");
         let delay = if multi_rbx { delay.max(12) } else { delay };
         let async_join = settings.get_bool("General", "AsyncJoin");
@@ -677,11 +685,11 @@ async fn launch_multiple(
             }
 
             let account = accounts.iter().find(|a| a.user_id == uid);
-            let acct_place = account
+            let acct_place = account.filter(|_| preset_delay.is_none())
                 .and_then(|a| a.fields.get("SavedPlaceId"))
                 .and_then(|v| v.parse::<i64>().ok())
                 .unwrap_or(place_id);
-            let acct_job = account
+            let acct_job = account.filter(|_| preset_delay.is_none())
                 .and_then(|a| a.fields.get("SavedJobId"))
                 .map(|v| v.clone())
                 .unwrap_or_else(|| job_id.clone());
@@ -824,7 +832,7 @@ async fn launch_multiple(
 
     #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
     {
-        let _ = (app, state, settings, user_ids, place_id, job_id, launch_data);
+        let _ = (app, state, settings, user_ids, place_id, job_id, launch_data, preset_delay);
         Err("Launching is only supported on Windows and macOS".into())
     }
 }

@@ -16,7 +16,17 @@ export function Toggle({
   const t = useTr();
   return (
     <div
-      className={`group flex items-start gap-3 py-2 px-1 rounded-lg select-none transition-colors ${
+      role="switch"
+      aria-checked={checked}
+      aria-disabled={disabled}
+      tabIndex={disabled ? -1 : 0}
+      onKeyDown={e => {
+        if (!disabled && (e.key === " " || e.key === "Enter")) {
+          e.preventDefault();
+          onChange(!checked);
+        }
+      }}
+      className={`pref-toggle group flex items-start gap-3 py-2 px-1 rounded-lg select-none transition-colors ${
         disabled
           ? "cursor-not-allowed opacity-60"
           : "cursor-pointer hover:bg-white/[0.02]"

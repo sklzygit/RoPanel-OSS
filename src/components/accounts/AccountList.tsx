@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useEffect, useState } from "react";
-import { User } from "lucide-react";
+import { ArrowUp, User } from "lucide-react";
 import { useStore } from "../../store";
 import { GroupSection } from "./GroupSection";
 import { useTr } from "../../i18n/text";
@@ -115,7 +115,7 @@ export function AccountList() {
   }
 
   function handleMouseDown(e: React.MouseEvent) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (e.target as Element).closest("button,input,.account-columns")) return;
 
     const list = listRef.current;
     if (!list) return;
@@ -268,19 +268,14 @@ export function AccountList() {
           <div className="empty-state-orb animate-fade-in">
             <User size={24} strokeWidth={1.5} className="theme-muted" />
           </div>
-          <p className="text-white text-lg font-semibold mb-1 animate-fade-in">{t("No accounts yet")}</p>
-          <p className="theme-label text-sm max-w-sm animate-fade-in">
-            {t("Click")}{" "}
-            <button
-              type="button"
-              onClick={() => setAddDialogOpen(true)}
-              data-tour="empty-add"
-              className="theme-accent hover:underline underline-offset-2"
-            >
-              {t("Add")}
-            </button>{" "}
-            {t("or drop a cookie here")}
-          </p>
+          <h2 className="text-xl font-semibold">{t("Add your first account")}</h2>
+          <p className="theme-muted text-sm mt-2 mb-5">{t("Sign in to Roblox to find a game or join a friend.")}</p>
+          <button className="add-button" data-tour="empty-add" onClick={() => store.openLoginBrowser()}>
+            {t("Sign in with Roblox")}
+          </button>
+          <button className="theme-muted mt-4 text-sm" onClick={() => setAddDialogOpen(true)}>
+            {t("More ways to add an account")}
+          </button>
         </div>
         <Suspense fallback={null}>
           {addDialogOpen && (
@@ -291,7 +286,16 @@ export function AccountList() {
     );
   }
 
-  if (store.groups.length === 0 && store.searchQuery) {
+  if (!store.groups.some(group => group.accounts.length) && !store.searchQuery) {
+    return (
+      <div className="flex-1 flex flex-col gap-3 items-center justify-center theme-muted">
+        {store.accountFilter.pinned ? t("Star an account to pin it here.") : t("No accounts in this group")}
+        <button className="theme-accent" onClick={() => store.setAccountFilter({})}>{t("All accounts")}</button>
+      </div>
+    );
+  }
+
+  if (!store.groups.some(group => group.accounts.length) && store.searchQuery) {
     return (
       <div className="accounts-list-shell flex-1 flex items-center justify-center min-h-0">
         <p className="theme-muted text-sm animate-fade-in">{t("No matches for")} &ldquo;{store.searchQuery}&rdquo;</p>
@@ -325,15 +329,16 @@ export function AccountList() {
         />
       )}
       <div className={`accounts-shell-inner ${compact ? "accounts-shell-inner-compact" : ""}`}>
-        <div className="accounts-shell-header">
-          <div>
-            <div className="accounts-shell-title">{t("Accounts")}</div>
-          </div>
-          <div className="accounts-shell-meta">
-            <span>{t("Selected")}: {store.selectedIds.size}</span>
-          </div>
+        <div className="account-columns">
+          <input type="checkbox" aria-label={t("Select all")}
+            checked={store.groups.every(group => group.accounts.every(a => store.selectedIds.has(a.UserID)))}
+            onChange={e => e.target.checked ? store.selectAll() : store.deselectAll()}/>
+          <button onClick={() => store.setNameOrder(store.nameOrder === "asc" ? "desc" : store.nameOrder === "desc" ? null : "asc")}>
+            {t("Avatar & Username")}<ArrowUp size={17} className={store.nameOrder === "desc" ? "rotate-180" : ""}/>
+          </button>
+          <span>{t("Alias")}</span><span>{t("Status")}</span><span>{t("Last used")}</span>
         </div>
-        <div className="flex flex-col gap-3">
+        <div>
         {store.groups.map((group) => (
           <GroupSection
             key={group.key}

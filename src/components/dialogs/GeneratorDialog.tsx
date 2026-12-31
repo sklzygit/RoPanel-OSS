@@ -215,12 +215,13 @@ export function GeneratorDialog({ open, onClose }: GeneratorDialogProps) {
       onClick={handleClose}
     >
       <div
-        className={`theme-panel theme-border rounded-2xl border w-[900px] max-w-[calc(100vw-24px)] h-[640px] max-h-[calc(100vh-24px)] flex flex-col overflow-hidden shadow-2xl ${
+        role="dialog" aria-modal="true"
+        className={`app-sheet generator-sheet theme-panel theme-border rounded-2xl border w-[900px] max-w-[calc(100vw-24px)] h-[640px] max-h-[calc(100vh-24px)] flex flex-col overflow-hidden shadow-2xl ${
           closing ? "animate-scale-out" : "animate-scale-in"
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 border-b theme-border flex items-center justify-between">
+        <div className="sheet-header px-5 py-4 border-b theme-border flex items-center justify-between">
           <div className="text-[15px] font-semibold text-[var(--panel-fg)]">{t("Account Generator")}</div>
           <div className="flex items-center gap-2">
             <span

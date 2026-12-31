@@ -41,14 +41,6 @@ function optimizationJsonError(raw: string, enabled: boolean, t: (text: string) 
   return null;
 }
 
-function AppliesBadge({ text }: { text: string }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-400/80">
-      {text}
-    </span>
-  );
-}
-
 function OptimizationProfileSection({
   s,
   title,
@@ -72,17 +64,8 @@ function OptimizationProfileSection({
   const disableExperimentalEditor = customClientSettingsEnabled || !isWindows;
 
   return (
-    <div className="rounded-xl border border-zinc-800/70 bg-zinc-950/35 px-4 py-4">
-      <div className="flex items-center justify-between gap-3">
-        <SectionLabel>{title}</SectionLabel>
-        <AppliesBadge text={t("Applies on next launch")} />
-      </div>
-
-      <div className="mt-1 text-[11px] text-zinc-500">
-        {t("These settings apply only to Roblox processes launched by RoPanel")}
-      </div>
-
-      <Divider />
+    <div className="optimization-profile">
+      {profile !== "Normal" && <h2>{title}</h2>}
       <SectionLabel>{t("Official Roblox Client")}</SectionLabel>
 
       <Toggle
@@ -363,17 +346,10 @@ export function OptimizationTab({ s }: { s: UseSettingsReturn }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-zinc-800/70 bg-zinc-950/35 px-4 py-4">
-        <SectionLabel>{t("Optimization Profiles")}</SectionLabel>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <AppliesBadge text={t("Applies on next launch")} />
-          {!isWindows ? <AppliesBadge text={t("Windows only")} /> : null}
-        </div>
-        <div className="mt-3 text-[11px] leading-5 text-zinc-500">
-          {isWindows
-            ? t("These settings apply only to Roblox processes launched by RoPanel")
-            : t("Windows-only process policies are unavailable on this platform")}
-        </div>
+      <div>
+        <p className="optimization-intro">
+          {t("Changes apply the next time you launch Roblox through RoPanel.")}
+        </p>
         {bottingEnabled ? (
           <>
             <Divider />

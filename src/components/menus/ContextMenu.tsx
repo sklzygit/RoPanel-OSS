@@ -3,7 +3,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { useStore } from "../../store";
 import { usePrompt, useConfirm } from "../../hooks/usePrompt";
 import { useTr } from "../../i18n/text";
-import { MenuItemView } from "./MenuItemView";
+import {
+  ArrowLeft, ArrowDownAZ, ChevronRight, Copy, FileText, Folder, FolderInput, Globe,
+  Info, KeyRound, List, Pencil, Play, Settings2, Trash2, UserRound, Wrench,
+} from "lucide-react";
 import type { MenuItem } from "./MenuItemView";
 
 export function ContextMenu() {
@@ -11,6 +14,7 @@ export function ContextMenu() {
   const t = useTr();
   const prompt = usePrompt();
   const confirm = useConfirm();
+  const [path, setPath] = useState<number[]>([]);
   const ref = useRef<HTMLDivElement>(null);
   const [menuPos, setMenuPos] = useState<{ left: number; top: number } | null>(null);
 
@@ -21,7 +25,10 @@ export function ContextMenu() {
       }
     }
     function handleEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") store.closeContextMenu();
+      if (e.key === "Escape") {
+        if (path.length) setPath(prev => prev.slice(0, -1));
+        else store.closeContextMenu();
+      }
     }
     document.addEventListener("mousedown", handleClick);
     document.addEventListener("keydown", handleEsc);
@@ -29,7 +36,9 @@ export function ContextMenu() {
       document.removeEventListener("mousedown", handleClick);
       document.removeEventListener("keydown", handleEsc);
     };
-  }, [store.closeContextMenu]);
+  }, [store.closeContextMenu, path.length]);
+
+  useLayoutEffect(() => { setPath([]); }, [store.contextMenu]);
 
   useLayoutEffect(() => {
     if (!store.contextMenu) return;
@@ -41,7 +50,9 @@ export function ContextMenu() {
     const left = Math.max(pad, Math.min(store.contextMenu.x, window.innerWidth - width - pad));
     const top = Math.max(pad, Math.min(store.contextMenu.y, window.innerHeight - height - pad));
     setMenuPos({ left, top });
-  }, [store.contextMenu]);
+    el.scrollTop = 0;
+    el.focus({ preventScroll: true });
+  }, [store.contextMenu, path]);
 
   if (!store.contextMenu) return null;
 
@@ -74,22 +85,9 @@ export function ContextMenu() {
 
   const copySubmenu: MenuItem[] = [
     {
-      label: t("Cookie"),
-      action: () => copyMulti((a) => a.SecurityToken, t("cookie")),
-    },
-    {
       label: t("Username"),
       action: () => copyMulti((a) => a.Username, t("username")),
     },
-    {
-      label: t("Password"),
-      action: () => copyMulti((a) => a.Password, t("password")),
-    },
-    {
-      label: t("User:Pass"),
-      action: () => copyMulti((a) => `${a.Username}:${a.Password}`, t("user:pass")),
-    },
-    { separator: true, label: "" },
     {
       label: t("User ID"),
       action: () => copyMulti((a) => String(a.UserID), t("user ID")),
@@ -102,9 +100,22 @@ export function ContextMenu() {
           t("profile link")
         ),
     },
+    { separator: true, label: "" },
+    {
+      label: t("Password"),
+      action: () => copyMulti((a) => a.Password, t("password")),
+    },
+    {
+      label: t("User:Pass"),
+      action: () => copyMulti((a) => `${a.Username}:${a.Password}`, t("user:pass")),
+    },
+    {
+      label: t("Cookie"),
+      action: () => copyMulti((a) => a.SecurityToken, t("cookie")),
+    },
   ];
 
-  if (store.devMode) {
+  if (store.devMode && single) {
     copySubmenu.push(
       { separator: true, label: "" },
       {
@@ -160,9 +171,9 @@ export function ContextMenu() {
     },
   ];
 
-  const items: MenuItem[] = [
+  const actions: MenuItem[] = [
     {
-      label: t("Set Alias"),
+      icon: <Pencil/>, label: t("Set Alias"),
       action: async () => {
         const alias = await prompt(t("Alias:"), single?.Alias || "");
         if (alias === null) return;
@@ -173,7 +184,7 @@ export function ContextMenu() {
       },
     },
     {
-      label: t("Set Description"),
+      icon: <FileText/>, label: t("Set Description"),
       action: async () => {
         const desc = await prompt(t("Description:"), single?.Description || "");
         if (desc === null) return;
@@ -183,13 +194,24 @@ export function ContextMenu() {
         );
       },
     },
-    { separator: true, label: "" },
-    { label: t("Copy"), submenu: copySubmenu },
+  ];
+  const items: MenuItem[] = [
+    { label: single ? t("Quick Play") : t("Batch launch"), icon: <Play/>, action: () => store.setSidebarOpen(true) },
+    ...actions,
+    { label: t("Move to Group"), icon: <FolderInput/>, submenu: moveToGroupSubmenu },
+    { label: t("Copy"), icon: <Copy/>, submenu: copySubmenu },
     { separator: true, label: "" },
   ];
+  if (single) {
+    items.push(
+      { label: t("Open in Browser"), icon: <Globe/>, action: () => store.openAccountBrowser(single.UserID) },
+      { label: t("Account Utilities"), icon: <Wrench/>, action: () => store.setAccountUtilsOpen(true) },
+    );
+  }
+  const extra: MenuItem[] = [];
 
   if (bottingActive) {
-    items.push({
+    extra.push({
       label:
         addableBottingIds.length > 1
           ? t("Add {{count}} accounts to Botting Mode", { count: addableBottingIds.length })
@@ -208,12 +230,12 @@ export function ContextMenu() {
         }
       },
     });
-    items.push({ separator: true, label: "" });
+    extra.push({ separator: true, label: "" });
   }
 
   if (singleLaunched || launchedSelectedIds.length > 0) {
     if (singleLaunched) {
-      items.push({
+      extra.push({
         label: t("Focus client"),
         action: async () => {
           if (!single) return;
@@ -229,7 +251,7 @@ export function ContextMenu() {
       });
     }
 
-    items.push({
+    extra.push({
       label:
         launchedSelectedIds.length <= 1
           ? t("Restart client")
@@ -239,11 +261,11 @@ export function ContextMenu() {
       },
     });
 
-    items.push({ separator: true, label: "" });
+    extra.push({ separator: true, label: "" });
   }
 
-  if (store.devMode) {
-    items.push(
+  if (store.devMode && single) {
+    extra.push(
       {
         label: t("Get Auth Ticket"),
         devOnly: true,
@@ -271,45 +293,29 @@ export function ContextMenu() {
     );
   }
 
-  items.push(
+  const groupVisibility: MenuItem = {
+    icon: <List/>, label: t("Toggle Group Visibility"),
+    action: () => store.setShowGroups(!store.showGroups),
+  };
+  if (single) extra.push(
     {
-      label: t("Remove Account"),
-      className: "text-red-400",
-      action: async () => {
-        const msg =
-          accounts.length === 1
-            ? t("Remove {{name}}?", { name: single?.Alias || single?.Username || "" })
-            : t("Remove {{count}} accounts?", { count: accounts.length });
-        if (await confirm(msg, true)) {
-          store.removeAccounts(userIds);
-        }
-      },
-    },
-    { separator: true, label: "" },
-    { label: t("Move to Group"), submenu: moveToGroupSubmenu },
-    {
-      label: t("Copy Group"),
+      icon: <Folder/>, label: t("Copy Group"),
       action: () => {
         if (!single) return;
         copyToClipboard(single.Group || "Default", t("group"));
       },
     },
     {
-      label: t("Sort Alphabetically"),
+      icon: <ArrowDownAZ/>, label: t("Sort Alphabetically"),
       action: () => {
         if (!single) return;
         store.sortGroupAlphabetically(single.Group || "Default");
       },
     },
-    {
-      label: t("Toggle Group Visibility"),
-      action: () => {
-        store.setShowGroups(!store.showGroups);
-      },
-    },
+    groupVisibility,
     { separator: true, label: "" },
     {
-      label: t("Show Details"),
+      icon: <Info/>, label: t("Show Details"),
       action: () => {
         if (!single) return;
         const details = {
@@ -333,7 +339,7 @@ export function ContextMenu() {
       },
     },
     {
-      label: t("Quick Login"),
+      icon: <KeyRound/>, label: t("Quick Login"),
       action: async () => {
         if (!single) return;
         let code = "";
@@ -364,22 +370,65 @@ export function ContextMenu() {
     }
   );
 
-  const pos = store.contextMenu;
+  if (single) items.push({ label: t("More actions"), icon: <Settings2/>, submenu: extra });
+  else items.push(...extra, groupVisibility);
+  items.push({ label: "", separator: true });
+  items.push(
+    {
+      icon: <Trash2/>, label: t("Remove Account"),
+      className: "text-red-400",
+      action: async () => {
+        const msg =
+          accounts.length === 1
+            ? t("Remove {{name}}?", { name: single?.Alias || single?.Username || "" })
+            : t("Remove {{count}} accounts?", { count: accounts.length });
+        if (await confirm(msg, true)) {
+          store.removeAccounts(userIds);
+        }
+      },
+    },
+  );
 
+  const pos = store.contextMenu;
+  let page = accounts.length ? items : [groupVisibility];
+  let title = "";
+  for (const index of path) {
+    const next = page[index];
+    if (!next?.submenu) break;
+    title = next.label;
+    page = next.submenu;
+  }
+  const photo = single && (!store.hideUsernames || store.showAvatarsWhenHidden) && store.avatarUrls.get(single.UserID);
   return (
-    <div
-      ref={ref}
-      className="theme-modal-scope theme-panel theme-border menu-surface fixed z-50 min-w-[220px] bg-zinc-900/95 backdrop-blur-xl border border-zinc-700/50 rounded-xl shadow-2xl py-1.5 animate-scale-in"
-      style={{
-        left: menuPos?.left ?? pos.x,
-        top: menuPos?.top ?? pos.y,
+    <div ref={ref} className="action-menu account-popup" tabIndex={-1}
+      onKeyDown={e => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        e.stopPropagation();
+        const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
+        const index = buttons.findIndex(button => button === document.activeElement);
+        const next = e.key === "ArrowDown" ? index + 1 : index <= 0 ? buttons.length - 1 : index - 1;
+        buttons[next % buttons.length]?.focus();
       }}
-    >
-      {items
-        .filter((item) => !item.devOnly || store.devMode)
-        .map((item, i) => (
-          <MenuItemView key={i} item={item} close={store.closeContextMenu} />
-        ))}
+      onContextMenu={e => e.preventDefault()}
+      style={{ left: menuPos?.left ?? pos.x, top: menuPos?.top ?? pos.y }}>
+      {path.length ? (
+        <button className="menu-back" onClick={() => setPath(path.slice(0, -1))}><ArrowLeft/>{title}</button>
+      ) : accounts.length > 0 && (
+        <header>
+          {photo ? <img src={photo} alt=""/> : <UserRound/>}
+          <strong className="truncate">{single && !store.hideUsernames ? single.Username : t("{{count}} selected", { count: accounts.length })}</strong>
+        </header>
+      )}
+      {page.map((item, i) => item.separator
+        ? (i > 0 && i < page.length - 1 && !page[i - 1].separator && <hr key={i}/>)
+        : <button key={i} className={item.className ? "destructive" : ""} onClick={() => {
+            if (item.submenu) setPath([...path, i]);
+            else { store.closeContextMenu(); item.action?.(); }
+          }}>
+            {item.icon}<span className="truncate">{item.label}</span>
+            {item.submenu && <ChevronRight className="ml-auto"/>}
+          </button>)}
     </div>
   );
 }

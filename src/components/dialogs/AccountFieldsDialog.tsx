@@ -83,10 +83,11 @@ export function AccountFieldsDialog({ open, onClose }: { open: boolean; onClose:
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border border rounded-2xl shadow-2xl w-[400px] max-h-[400px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet accountfields-sheet theme-panel theme-border border rounded-2xl shadow-2xl w-[400px] max-h-[400px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-3">
           <h2
             ref={titleRef}
             className={`text-sm font-semibold transition-colors duration-150 ${
@@ -104,7 +105,7 @@ export function AccountFieldsDialog({ open, onClose }: { open: boolean; onClose:
                 +
               </button>
             </Tooltip>
-            <button onClick={handleClose} className="text-zinc-600 hover:text-zinc-400 transition-colors">
+            <button aria-label="Close" onClick={handleClose} className="text-zinc-600 hover:text-zinc-400 transition-colors">
               <X size={16} strokeWidth={2} />
             </button>
           </div>

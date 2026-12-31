@@ -269,19 +269,20 @@ async fn lookup_user_names(user_ids: &[i64]) -> Result<Vec<UserLookupResult>, St
     for chunk in user_ids.chunks(100) {
         let response = client
             .post("https://users.roblox.com/v1/users")
+            .timeout(Duration::from_secs(15))
             .json(&serde_json::json!({ "userIds": chunk }))
             .send()
             .await
             .map_err(|e| format!("Request failed: {}", e))?;
 
-        if response.status().is_success() {
-            let body: serde_json::Value = response.json().await.unwrap_or_default();
-            if let Some(data) = body["data"].as_array() {
-                for user in data {
-                    if let Ok(u) = serde_json::from_value::<UserLookupResult>(user.clone()) {
-                        results.push(u);
-                    }
-                }
+        if !response.status().is_success() {
+            return Err(format!("Could not load usernames (status {})", response.status().as_u16()));
+        }
+        let body: serde_json::Value = response.json().await.map_err(|_| "Invalid usernames response")?;
+        let data = body["data"].as_array().ok_or("Missing usernames")?;
+        for user in data {
+            if let Ok(u) = serde_json::from_value::<UserLookupResult>(user.clone()) {
+                results.push(u);
             }
         }
     }

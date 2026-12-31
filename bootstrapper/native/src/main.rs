@@ -18,7 +18,7 @@ use windows_sys::Win32::Networking::WinHttp::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-const MANIFEST_URL: &str = "https://sklzy.org/ropanel/updates/beta/latest.json";
+const MANIFEST_URL: &str = "https://sklzy.org/ropanel/updates/stable/latest.json";
 const WINDOW_WIDTH: i32 = 760;
 const WINDOW_HEIGHT: i32 = 520;
 const WM_BOOTSTRAP_UPDATE: u32 = WM_APP + 1;

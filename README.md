@@ -15,7 +15,15 @@
   <a href="LICENSE">GPL v3</a>
 </p>
 
-![RoPanel general settings with language, update and launch controls](docs/preview.png)
+![RoPanel Accounts with sample players and a saved server](docs/preview.png)
+
+## New in 4.2.0
+
+- **Friends** shows who is online and lets you join when Roblox permits it.
+- **Quick Play** puts favorites, recent games and search in the account panel.
+- **Presets** save selected accounts, the destination and launch delay on this device.
+- **Light and dark themes** cover the account list, server browser, settings and dialogs.
+- **Ctrl+K** searches accounts, saved servers and actions. Use the arrow keys and Enter to select a result.
 
 ## What you can do
 
@@ -28,7 +36,7 @@
 
 Download the installer from the [RoPanel website](https://sklzy.org/ropanel/). Open **Accounts → Add Account** to get started. You can replay the tour from **Settings → General → First-Time Walkthrough**.
 
-RoPanel uses the beta update channel. To check manually, open **Settings → General → Check Now**.
+RoPanel 4.2.0 uses the stable update channel. Earlier beta builds also receive this update. To check manually, open **Settings → General → Check Now**.
 
 > [!IMPORTANT]
 > Keep account data private. Never include session cookies, passwords, backups or unedited logs in an issue. See [reporting security concerns](SECURITY.md).

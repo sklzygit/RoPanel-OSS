@@ -3,9 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/brand/ropanel-app.svg" />
     <title>RoPanel</title>
+    <script>
+      if (localStorage.getItem("ropanel:porcelain-appearance") === "dark") {
+        document.documentElement.dataset.appearance = "dark";
+      }
+    </script>
     <style>
+      [data-appearance="dark"] body { background: #121316 }
+      .brand-mark { background: url("/brand/ropanel-black.svg") center / contain no-repeat }
+      [data-appearance="dark"] .brand-mark { background-image: url("/brand/ropanel-white.svg") }
       html, body, #root {
         margin: 0;
         width: 100%;
@@ -13,11 +21,7 @@
       }
 
       body {
-        background:
-          radial-gradient(circle at 50% 76%, rgba(28, 46, 84, 0.2), transparent 22%),
-          radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.015), transparent 48%),
-          linear-gradient(180deg, #0a0f18 0%, #0a0f18 100%);
-        color: #f3f6fb;
+        background: #fcfbfa;
         overflow: hidden;
         font-family: "Aptos", "Segoe UI Variable Display", "Segoe UI", sans-serif;
       }
@@ -41,7 +45,7 @@
   <body>
     <div id="root">
       <div class="boot-splash">
-        <img class="boot-splash__logo" src="/icon.png" alt="" />
+        <span class="brand-mark boot-splash__logo"></span>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

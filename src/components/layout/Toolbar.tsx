@@ -1,13 +1,14 @@
+import { SessionPresets } from "../accounts/SessionPresets";
 import { useState, useRef, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useStore } from "../../store";
 import { usePrompt } from "../../hooks/usePrompt";
-import { Tooltip } from "../ui/Tooltip";
+import { AppearanceToggle } from "./AppearanceToggle";
 import { tr, useTr } from "../../i18n/text";
 import { ENABLE_NEXUS } from "../../featureFlags";
 import { BackupDialog } from "../dialogs/BackupDialog";
-import { AppearanceToggle } from "./AppearanceToggle";
-import { Search, X, SquareX, SquareCheckBig, PanelRight, Plus, ChevronDown, Globe, KeyRound, File, FileText, Palette, Layers, Settings, TerminalSquare, Sparkles, Package } from "lucide-react";
+
+import { Ellipsis, Eye, EyeOff, Check, Funnel, Plus, ChevronDown, Globe, KeyRound, File, FileText, Palette, Layers, TerminalSquare, Sparkles, Package } from "lucide-react";
 
 export function Toolbar() {
   const t = useTr();
@@ -15,20 +16,45 @@ export function Toolbar() {
   const prompt = usePrompt();
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [backupOpen, setBackupOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const filterRef = useRef<HTMLDivElement>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLDivElement>(null);
-  const activeToggleStyle = "theme-accent theme-accent-bg theme-accent-border";
-  const canShowSidebar = store.selectedAccounts.length > 0;
+
+  const filter = store.accountFilter;
+  const filtered = filter.pinned || filter.group;
+  const groups = Array.from(new Set(store.accounts.map(a => a.Group || "Default")));
+  function applyFilter(value: typeof filter) {
+    if (value.group && store.collapsedGroups.has(value.group)) store.toggleGroup(value.group);
+    store.setAccountFilter(value);
+    store.deselectAll();
+    setFilterOpen(false);
+  }
 
   useEffect(() => {
-    if (!addMenuOpen) return;
+    if (!addMenuOpen && !toolsOpen && !filterOpen) return;
     function handleClick(e: MouseEvent) {
+      if (!filterRef.current?.contains(e.target as Node)) setFilterOpen(false);
+      if (!toolsRef.current?.contains(e.target as Node)) setToolsOpen(false);
       if (addRef.current && !addRef.current.contains(e.target as Node)) {
         setAddMenuOpen(false);
       }
     }
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [addMenuOpen]);
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setToolsOpen(false);
+        setFilterOpen(false);
+        setAddMenuOpen(false);
+      }
+    }
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("mousedown", handleClick);
+    };
+  }, [addMenuOpen, toolsOpen, filterOpen]);
 
   function handleBrowserLogin() {
     setAddMenuOpen(false);
@@ -54,12 +80,12 @@ export function Toolbar() {
   }
 
   function handleOpenGenerator() {
-    setAddMenuOpen(false);
+    setToolsOpen(false);
     store.setGeneratorDialogOpen(true);
   }
 
   function handleOpenVersions() {
-    setAddMenuOpen(false);
+    setToolsOpen(false);
     store.setVersionsDialogOpen(true);
   }
 
@@ -89,51 +115,67 @@ export function Toolbar() {
   }
 
   return (
-    <div className="toolbar-shell shrink-0">
-      <div className="toolbar-copy">
-        <div className="toolbar-eyebrow">{t("Accounts")}</div>
-        <div className="toolbar-title">{t("Account Manager")}</div>
+    <div className="account-tools">
+      <h1>{t("Accounts")}<small>{store.groups.reduce((sum, g) => sum + g.accounts.length, 0)}</small></h1>
+      <div className="relative" ref={toolsRef}>
+        <button className="filter-button tools-trigger" data-tour="toolbar-tools" aria-label={t("Tools")} title={t("Tools")} aria-expanded={toolsOpen} onClick={() => setToolsOpen(!toolsOpen)}>
+          <Ellipsis size={20}/>
+        </button>
+        {toolsOpen && <div className="toolbar-menu menu-surface tool-list">
+          <button className="toolbar-menu-item" onClick={() => store.setHideUsernames(!store.hideUsernames)}>
+            {store.hideUsernames ? <Eye/> : <EyeOff/>}
+            {store.hideUsernames ? t("Show usernames") : t("Hide usernames")}
+          </button>
+          <div className="toolbar-menu-item">{t("Appearance")}<AppearanceToggle /></div>
+          <button className="toolbar-menu-item" onClick={() => { setToolsOpen(false); store.setThemeEditorOpen(true); }}>
+            <Palette size={16}/>{t("Theme")}
+          </button>
+          <hr/>
+          <button onClick={() => {setToolsOpen(false); setBackupOpen(true);}} className="toolbar-menu-item"><FileText/>{t("Backup & Restore")}</button>
+          <button onClick={handleOpenVersions} className="toolbar-menu-item"><Package/>{t("Roblox Versions")}</button>
+          <button onClick={handleOpenGenerator} className="toolbar-menu-item"><Sparkles/>{t("Account Generator")}</button>
+          {ENABLE_NEXUS && <button className="toolbar-menu-item" onClick={() => { setToolsOpen(false); store.setNexusOpen(true); }}>
+            <Layers size={16}/>Nexus
+          </button>}
+          <button className="toolbar-menu-item" onClick={() => { setToolsOpen(false); store.setScriptsOpen(true); }}>
+            <TerminalSquare size={16}/>{t("Scripts")}
+          </button>
+        </div>}
       </div>
-
-      <div className="toolbar-actions">
-        <div className="toolbar-search">
-          <Search size={16} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 theme-muted" />
-          <input
-            type="text"
-            value={store.searchQuery}
-            onChange={(e) => store.setSearchQuery(e.target.value)}
-            onClick={(e) => e.stopPropagation()}
-            placeholder={t("Search accounts, saved servers, settings...")}
-            autoComplete="off"
-            spellCheck={false}
-            className="theme-input w-full pl-9 pr-9 py-3 rounded-2xl text-sm transition-colors"
-          />
-          {store.searchQuery && (
-            <Tooltip content={t("Clear search")} side="bottom">
-              <button
-                onClick={() => store.setSearchQuery("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 theme-muted hover:opacity-100"
-              >
-                <X size={14} strokeWidth={2} />
-              </button>
-            </Tooltip>
-          )}
-        </div>
-
-        <AppearanceToggle />
-
+      <SessionPresets />
+      <div className="relative" ref={filterRef}>
+        <button className="filter-button" aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}>
+          <Funnel size={18}/>{filter.group || (filtered ? t("Pinned") : t("Filter"))}<ChevronDown size={16}/>
+        </button>
+        {filterOpen && <div className="toolbar-menu menu-surface tool-list">
+          <button className="toolbar-menu-item" onClick={() => applyFilter({})}>{t("All accounts")}{!filtered && <Check/>}</button>
+          <button className="toolbar-menu-item" onClick={() => applyFilter({pinned:true})}>{t("Pinned")}{filter.pinned && <Check/>}</button>
+          {!!groups.length && <hr/>}
+          {groups.map(group => <button className="toolbar-menu-item" key={group} onClick={() => applyFilter({group})}>
+            <span className="truncate">{group}</span>{filter.group===group && <Check/>}
+          </button>)}
+        </div>}
+      </div>
         <div ref={addRef} className="relative">
           <button
             onClick={() => setAddMenuOpen(!addMenuOpen)}
             data-tour="toolbar-add"
-            className="toolbar-primary-btn"
+            aria-expanded={addMenuOpen} className="add-button"
           >
             <Plus size={16} strokeWidth={2.5} />
-            {t("Add Account")}
-            <ChevronDown size={11} strokeWidth={2.5} />
+            {t("Add account")}
+
           </button>
           {addMenuOpen && (
-            <div className="toolbar-menu menu-surface absolute right-0 top-full mt-2 w-56 z-50 animate-scale-in py-2">
+            <div className="toolbar-menu menu-surface tool-list add-methods">
+              <button
+                onClick={handleBrowserLogin}
+                data-tour="add-browser-login"
+                className="toolbar-menu-item"
+              >
+                <Globe size={14} strokeWidth={1.5} className="theme-muted" />
+                <span>{t("Browser Login")}<small>{t("Sign in through Roblox")}</small></span>
+              </button>
               <button
                 onClick={handleQuickAdd}
                 className="toolbar-menu-item"
@@ -142,19 +184,11 @@ export function Toolbar() {
                 {t("Quick Add")}
               </button>
               <button
-                onClick={handleBrowserLogin}
-                data-tour="add-browser-login"
-                className="toolbar-menu-item"
-              >
-                <Globe size={14} strokeWidth={1.5} className="theme-muted" />
-                {t("Browser Login")}
-              </button>
-              <button
                 onClick={handleUserPassLogin}
                 className="toolbar-menu-item"
               >
                 <KeyRound size={14} strokeWidth={1.5} className="theme-muted" />
-                {t("User:Pass Login")}
+                {t("Username and password")}
               </button>
               <div className="my-1 border-t theme-border" />
               <button
@@ -171,123 +205,10 @@ export function Toolbar() {
                 <FileText size={14} strokeWidth={1.5} className="theme-muted" />
                 {t("Import Old Account Data")}
               </button>
-              <button onClick={() => { setAddMenuOpen(false); setBackupOpen(true); }} className="toolbar-menu-item">
-                <FileText size={14} strokeWidth={1.5} className="theme-muted" />
-                {t("Backup & Restore")}
-              </button>
-              <div className="my-1 border-t theme-border" />
-              <button
-                onClick={handleOpenGenerator}
-                className="toolbar-menu-item"
-              >
-                <Sparkles size={14} strokeWidth={1.5} className="theme-muted" />
-                {t("Account Generator")}
-              </button>
-              <button
-                onClick={handleOpenVersions}
-                className="toolbar-menu-item"
-              >
-                <Package size={14} strokeWidth={1.5} className="theme-muted" />
-                {t("Roblox Versions")}
-              </button>
             </div>
           )}
         </div>
-      </div>
-
-      <BackupDialog open={backupOpen} onClose={() => setBackupOpen(false)} />
-
-      <div className="toolbar-utility-row">
-        <div className="toolbar-section-label">
-          {t("Visible")}: {store.groups.reduce((sum, group) => sum + group.accounts.length, 0)}
-        </div>
-        <div className="toolbar-inline-meta">
-          {t("Selected")}: {store.selectedIds.size}
-        </div>
-        <Tooltip content={store.selectedIds.size > 0 ? t("Deselect all ({{count}})", { count: store.selectedIds.size }) : t("Select all")} side="bottom">
-          <button
-            onClick={() => store.toggleSelectAll()}
-            className={`toolbar-chip ${ 
-              store.selectedIds.size > 0
-                ? activeToggleStyle
-                : "theme-btn-ghost"
-            }`}
-          >
-            {store.selectedIds.size > 0 ? (
-              <SquareX size={14} strokeWidth={2} />
-            ) : (
-              <SquareCheckBig size={14} strokeWidth={2} />
-            )}
-          </button>
-        </Tooltip>
-
-        <button
-          onClick={() => store.setHideUsernames(!store.hideUsernames)}
-          className={`toolbar-chip ${
-            store.hideUsernames
-              ? activeToggleStyle
-              : "theme-btn-ghost"
-          }`}
-        >
-          {store.hideUsernames ? t("Hidden") : t("Names")}
-        </button>
-
-        <Tooltip content={canShowSidebar ? (store.sidebarOpen ? t("Hide panel") : t("Show panel")) : t("Select an account to show the panel")} side="bottom">
-          <button
-            onClick={() => {
-              if (!canShowSidebar) return;
-              store.setSidebarOpen(!store.sidebarOpen);
-            }}
-            className={`toolbar-chip toolbar-icon-chip ${
-              canShowSidebar && store.sidebarOpen
-                ? activeToggleStyle
-                : "theme-btn-ghost"
-            } ${!canShowSidebar ? "opacity-50 cursor-not-allowed" : ""}`}
-            disabled={!canShowSidebar}
-          >
-            <PanelRight size={16} strokeWidth={1.5} />
-          </button>
-        </Tooltip>
-
-        <Tooltip content={t("Theme")} side="bottom">
-          <button
-            onClick={() => store.setThemeEditorOpen(true)}
-            className="toolbar-chip toolbar-icon-chip theme-btn-ghost"
-          >
-            <Palette size={16} strokeWidth={1.5} />
-          </button>
-        </Tooltip>
-
-        {ENABLE_NEXUS && (
-          <Tooltip content="Nexus" side="bottom">
-            <button
-              onClick={() => store.setNexusOpen(true)}
-              className="toolbar-chip toolbar-icon-chip theme-btn-ghost"
-            >
-              <Layers size={16} strokeWidth={1.5} />
-            </button>
-          </Tooltip>
-        )}
-
-        <Tooltip content={t("Scripts")} side="bottom">
-          <button
-            onClick={() => store.setScriptsOpen(true)}
-            className="toolbar-chip toolbar-icon-chip theme-btn-ghost"
-          >
-            <TerminalSquare size={16} strokeWidth={1.5} />
-          </button>
-        </Tooltip>
-
-        <Tooltip content={t("Settings")} side="bottom">
-          <button
-            onClick={() => store.setSettingsOpen(true)}
-            data-tour="toolbar-settings"
-            className="toolbar-chip toolbar-icon-chip theme-btn-ghost"
-          >
-            <Settings size={16} strokeWidth={1.5} />
-          </button>
-        </Tooltip>
-      </div>
+      {backupOpen && <BackupDialog open onClose={() => setBackupOpen(false)} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+
 import { useStore } from "../../store";
 import { usePrompt } from "../../hooks/usePrompt";
 import { useJoinOnlineWarning } from "../../hooks/useJoinOnlineWarning";
@@ -32,25 +32,30 @@ export function ServerListScreen() {
   }, [store.placeId]);
 
   async function handleJoinServer(jobId: string, server?: ServerData) {
+    if (!userId) {
+      store.addToast(t("Select an account first"));
+      return;
+    }
+    if (!(await confirmJoinOnline([userId]))) return;
+    const pid = Number.parseInt(localPlaceId, 10);
+    if (pid > 0 && server) {
+      recordJoinedServer(pid, jobId, {
+        name: server.name,
+        playing: server.playing,
+        maxPlayers: server.maxPlayers,
+      });
+      recordActivity({ kind: "join", userId, label: `Joined ${server.name || `server ${jobId.slice(0, 8)}`}`, detail: `Place ${pid} · ${server.playing}/${server.maxPlayers}` });
+    }
+    if (!(pid > 0)) return;
     store.setJobId(jobId);
     store.setPlaceId(localPlaceId);
-    if (userId) {
-      if (!(await confirmJoinOnline([userId]))) return;
-      const pid = Number.parseInt(localPlaceId, 10);
-      if (pid > 0 && server) {
-        recordJoinedServer(pid, jobId, {
-          name: server.name,
-          playing: server.playing,
-          maxPlayers: server.maxPlayers,
-        });
-        recordActivity({ kind: "join", userId, label: `Joined ${server.name || `server ${jobId.slice(0, 8)}`}`, detail: `Place ${pid} · ${server.playing}/${server.maxPlayers}` });
-      }
-      store.joinServer(userId);
-    }
+    await store.joinServer(userId, { placeId: pid, jobId });
   }
 
   function handleSelectGame(placeId: number, name?: string, iconUrl?: string | null) {
     setLocalPlaceId(String(placeId));
+    if (store.placeId === String(placeId)) setRefreshOnOpenSignal(v => v + 1);
+    store.setJobId("");
     store.setPlaceId(String(placeId));
     setActiveTab("servers");
     recordRecentGame(placeId, userId, maxRecent, { name, iconUrl });
@@ -62,21 +67,7 @@ export function ServerListScreen() {
       return;
     }
     if (!(await confirmJoinOnline([userId]))) return;
-    try {
-      await invoke("launch_roblox", {
-        userId,
-        placeId,
-        jobId: "",
-        launchData: "",
-        followUser: false,
-        joinVip: false,
-        linkCode: "",
-        shuffleJob: false,
-      });
-      store.addToast(t("Launching game..."));
-    } catch (e) {
-      store.addToast(t("Failed to join: {{error}}", { error: String(e) }));
-    }
+    await store.joinServer(userId, { placeId });
   }
 
   async function handleAddFavorite(game: GameEntry) {
@@ -98,28 +89,29 @@ export function ServerListScreen() {
   }
 
   return (
-    <div className="accounts-list-shell flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div className="px-5 pt-5 pb-3 shrink-0">
-        <div className="toolbar-eyebrow">{t("Servers")}</div>
-        <div className="toolbar-title">{t("Server Browser")}</div>
-      </div>
-
-      <div className="flex items-center justify-between px-5 pb-3 shrink-0">
-        <div className="text-sm theme-muted">
-          {userId
-            ? (store.selectedAccount?.Alias || store.selectedAccount?.Username)
-            : t("No account selected")}
-        </div>
-      </div>
-
+    <div className="server-hub surface-page">
+      <header className="page-heading">
+          <h1>{t("Servers")}</h1>
+          <label>{t("Playing as")}
+            <select className="theme-input" value={userId ?? ""} onChange={e => store.selectSingle(Number(e.target.value))}>
+              <option value="" disabled>{t("Choose account")}</option>
+              {store.accounts.map((account, i) => (
+                <option value={account.UserID} key={account.UserID}>
+                  {store.hideUsernames ? t("Account {{number}}", { number: i + 1 }) : account.Alias || account.Username}
+                </option>
+              ))}
+            </select>
+          </label>
+      </header>
       <TabBar activeTab={activeTab} onTabChange={setActiveTab} />
-      <div className="h-px bg-zinc-800/60 mx-5 mt-2.5 shrink-0" />
-
-      <div className="flex-1 overflow-hidden px-5 py-4 min-h-0">
+      <div className={`server-content tab-${activeTab}`}>
         {activeTab === "servers" && (
           <ServersTab
+            key={userId}
             placeId={localPlaceId}
             setPlaceId={setLocalPlaceId}
+            onBrowseGames={() => setActiveTab("games")}
+            onChooseGame={handleSelectGame}
             onJoinServer={handleJoinServer}
             addToast={store.addToast}
             userId={userId}
@@ -141,12 +133,14 @@ export function ServerListScreen() {
         )}
         {activeTab === "favorites" && (
           <FavoritesTab
+            onJoinGame={handleJoinGame}
             onSelectGame={(placeId) => handleSelectGame(placeId)}
             addToast={store.addToast}
           />
         )}
         {activeTab === "recent" && (
           <RecentTab
+            onJoinGame={handleJoinGame}
             onSelectGame={(placeId, name, iconUrl) => handleSelectGame(placeId, name, iconUrl)}
             maxRecent={maxRecent}
             userId={userId}

@@ -26,7 +26,7 @@ impl SettingsStore {
 
         let defaults: &[(&str, &str, Option<&str>)] = &[
             ("CheckForUpdates", "true", None),
-            ("UpdaterReleaseChannel", "beta", None),
+            ("UpdaterReleaseChannel", "stable", None),
             ("UpdaterFeatureChannel", "standard", None),
             ("EnableMultiRbx", "true", None),
             ("AccountJoinDelay", "8", None),

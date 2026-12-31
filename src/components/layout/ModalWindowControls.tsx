@@ -32,17 +32,9 @@ export function ModalWindowControls({ visible }: { visible: boolean }) {
     }
   }, [appWindow, minimizeToTray]);
 
+  if (!visible) return null;
   return (
-    <div
-      className={[
-        "fixed top-2.5 right-3 z-[140] flex items-center gap-1 rounded-xl border theme-border",
-        "bg-[color:var(--panel-bg)]/96 px-1.5 py-1 backdrop-blur-md",
-        "transition-all duration-250 ease-out",
-        visible
-          ? "opacity-100 translate-y-0 scale-100 pointer-events-auto shadow-[0_12px_34px_rgba(0,0,0,0.45)]"
-          : "opacity-0 -translate-y-2 scale-95 pointer-events-none shadow-none",
-      ].join(" ")}
-    >
+    <div className="window-actions">
       <button
         type="button"
         title={t("Minimize")}

@@ -24,7 +24,7 @@ export function NumberField({
   const useInteger = step === undefined ? true : Number.isInteger(step);
 
   return (
-    <div className="flex items-center gap-3 py-2 px-1">
+    <div className="pref-row flex items-center gap-3 py-2 px-1">
       <span className="text-[13px] text-zinc-300 shrink-0">{t(label)}</span>
       <div className="flex items-center gap-1.5 ml-auto">
         <NumericInput

@@ -119,14 +119,9 @@ export function DiagnosticsTab() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-xl border border-zinc-800/70 bg-zinc-900/35 px-4 py-3">
-        <div>
-          <div className="text-sm text-zinc-100">{t("Diagnostics")}</div>
-          <div className="mt-1 text-[11px] text-zinc-500">
-            {t("Multi-Roblox, browser, startup, watcher, and running client health.")}
-          </div>
-        </div>
+    <div className="diagnostics space-y-4">
+      <div className="diagnostic-tools">
+        <p>{t("Multi-Roblox, browser, startup, watcher, and running client health.")}</p>
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -145,11 +140,11 @@ export function DiagnosticsTab() {
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="diagnostic-values">
         <DiagnosticCard label={t("Mutex Holder")} value={mutexDiagnosis?.holder || t("unknown")} />
         <DiagnosticCard label={t("Browser Ready")} value={browserReady === null ? t("unknown") : browserReady ? t("yes") : t("no")} />
         <DiagnosticCard label={t("Tracked Clients")} value={String(runningInstances.length)} />
-        <DiagnosticCard label={t("Selected Account")} value={store.selectedAccount ? String(store.selectedAccount.UserID) : t("none")} />
+        <DiagnosticCard label={t("Selected Account")} value={store.selectedAccount ? (store.hideUsernames ? "********" : String(store.selectedAccount.UserID)) : t("none")} />
         <DiagnosticCard label={t("Startup")} value={startupEnabled ? t("enabled") : t("disabled")} />
         <DiagnosticCard label={t("Watcher")} value={watcherEnabled ? t("enabled") : t("disabled")} />
         <DiagnosticCard label={t("Multi-Roblox")} value={multiRobloxEnabled ? t("enabled") : t("disabled")} />
@@ -158,7 +153,7 @@ export function DiagnosticsTab() {
 
       <div className="rounded-xl border border-zinc-800/70 bg-zinc-900/35 p-4">
         <div className="text-[12px] font-semibold text-zinc-200">{t("Reliability Checks")}</div>
-        <div className="mt-3 grid gap-2 md:grid-cols-2">
+        <div className="health-list">
           <HealthCheck
             label={t("Browser runtime")}
             ok={browserReady === true}
@@ -298,24 +293,13 @@ export function DiagnosticsTab() {
 }
 
 function DiagnosticCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800/70 bg-zinc-900/35 px-4 py-3">
-      <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500">{label}</div>
-      <div className="mt-2 text-sm font-medium text-zinc-100">{value}</div>
-    </div>
-  );
+  return <div><span>{label}</span><strong>{value}</strong></div>;
 }
 
 function HealthCheck({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800/70 bg-zinc-950/30 px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-[11px] uppercase tracking-[0.16em] text-zinc-500">{label}</div>
-        <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${ok ? "bg-emerald-500/12 text-emerald-300" : "bg-amber-500/12 text-amber-300"}`}>
-          {ok ? "OK" : "Check"}
-        </span>
-      </div>
-      <div className="mt-2 text-[11px] text-zinc-400">{detail}</div>
-    </div>
-  );
+  const t = useTr();
+  return <div className="health-row">
+    <strong>{label}</strong><span>{detail}</span>
+    <span className="health-status" data-ok={ok}>{ok ? t("OK") : t("Check")}</span>
+  </div>;
 }

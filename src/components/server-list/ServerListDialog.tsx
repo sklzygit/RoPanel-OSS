@@ -53,7 +53,8 @@ export function ServerListDialog({ open, onClose }: ServerListDialogProps) {
     store.setPlaceId(localPlaceId);
     if (userId) {
       if (!(await confirmJoinOnline([userId]))) return;
-      store.joinServer(userId);
+      const placeId = Number(localPlaceId);
+      if (placeId > 0) await store.joinServer(userId, { placeId, jobId });
     }
   }
 
@@ -113,10 +114,10 @@ export function ServerListDialog({ open, onClose }: ServerListDialogProps) {
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[680px] h-[560px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true" className={`app-sheet theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[680px] h-[560px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
           <div className="flex items-center gap-2.5">
             <h2 className="text-[15px] font-semibold text-zinc-100 tracking-tight">{t("Server List")}</h2>
             {userId && (

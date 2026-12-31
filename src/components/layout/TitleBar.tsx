@@ -4,10 +4,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { Minus, Square, Copy, X, Github } from "lucide-react";
 import { Tooltip } from "../ui/Tooltip";
 import { useTr } from "../../i18n/text";
-import { APP_NAME, APP_REPO_URL } from "../../brand";
-import appIcon from "../../../icon.png";
+import { APP_REPO_URL } from "../../brand";
 
-export function TitleBar({ controlsHidden = false }: { controlsHidden?: boolean }) {
+
+export function TitleBar({ controlsHidden = false, children }: { controlsHidden?: boolean; children?: React.ReactNode }) {
   const t = useTr();
   const repoUrl = APP_REPO_URL;
   const [maximized, setMaximized] = useState(false);
@@ -34,16 +34,10 @@ export function TitleBar({ controlsHidden = false }: { controlsHidden?: boolean 
   }, [minimizeToTray]);
 
   return (
-    <div className="theme-titlebar theme-border flex items-center h-9 shrink-0 select-none border-b">
-      <div className="flex items-center gap-2.5 pl-3.5 pr-3 shrink-0">
-        <img src={appIcon} alt="" className="h-4 w-4 rounded-[4px] object-cover shrink-0" />
-        <span className="text-[12px] font-medium tracking-tight">
-          {t(APP_NAME)}
-        </span>
-      </div>
-
+    <div className={children ? "porcelain-title" : "theme-titlebar theme-border flex items-center h-9 shrink-0 select-none border-b"}>
+      {children}
       <div
-        className="flex-1 h-full"
+        className="flex-1 h-full title-drag"
         onMouseDown={() => appWindow.startDragging()}
       />
 
@@ -55,7 +49,7 @@ export function TitleBar({ controlsHidden = false }: { controlsHidden?: boolean 
             : "max-w-[176px] opacity-100 scale-100 translate-y-0",
         ].join(" ")}
       >
-        <Tooltip content={t("Open GitHub repository")} side="bottom" delayMs={500}>
+        {!children && <Tooltip content={t("Open GitHub repository")} side="bottom" delayMs={500}>
           <button
             onClick={() => {
               void invoke("open_repo_url").catch(() => {
@@ -66,7 +60,7 @@ export function TitleBar({ controlsHidden = false }: { controlsHidden?: boolean 
           >
             <Github size={12} strokeWidth={1.6} />
           </button>
-        </Tooltip>
+        </Tooltip>}
         <Tooltip content={t("Minimize")} side="bottom" delayMs={500}>
           <button
             onClick={() => appWindow.minimize()}

@@ -64,10 +64,11 @@ export function AddAccountDialog({ open, onClose }: AddAccountDialogProps) {
       onClick={onClose}
     >
       <div
-        className="theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[420px] max-w-[calc(100vw-2rem)] overflow-hidden animate-scale-in"
+        role="dialog" aria-modal="true"
+        className="theme-modal-scope app-sheet addaccount-sheet theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[420px] max-w-[calc(100vw-2rem)] overflow-hidden animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/70">
+        <div className="sheet-header flex items-center justify-between px-4 py-3 border-b border-zinc-800/70">
           <h2 className="text-sm font-semibold text-zinc-100">{t("Add Account")}</h2>
           <button
             onClick={onClose}

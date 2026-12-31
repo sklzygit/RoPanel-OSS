@@ -405,30 +405,31 @@ export function AccountUtilsDialog({ open, onClose }: { open: boolean; onClose: 
       onClick={handleClose}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[540px] max-h-[600px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`account-utilities theme-modal-scope app-sheet accountutils-sheet theme-panel theme-border bg-zinc-900 border border-zinc-800/80 rounded-2xl shadow-2xl w-[540px] max-h-[600px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
           <h2 className="text-sm font-semibold text-zinc-100">{t("Account Utilities")}</h2>
-          <button onClick={handleClose} className="text-zinc-600 hover:text-zinc-400 transition-colors">
+          <button aria-label="Close" onClick={handleClose} className="text-zinc-600 hover:text-zinc-400 transition-colors">
             <X size={16} strokeWidth={2} />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pb-5">
-          <div className="flex items-center gap-3 p-3 bg-zinc-800/40 rounded-xl mb-1">
-            {avatarUrl ? (
+          <div className="utility-profile">
+            {avatarUrl && (!store.hideUsernames || store.showAvatarsWhenHidden) ? (
               <img src={avatarUrl} alt="" className="w-10 h-10 rounded-full bg-zinc-700" />
             ) : (
               <div className="w-10 h-10 rounded-full bg-zinc-700" />
             )}
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium text-zinc-100 truncate">
-                {account.Alias || account.Username}
+                {store.hideUsernames ? "********" : account.Alias || account.Username}
               </div>
               <div className="flex items-center gap-3 text-[11px] text-zinc-500">
-                <span className="font-mono">{account.UserID}</span>
-                {robux !== null && <span>R$ {robux.toLocaleString()}</span>}
+                {!store.hideUsernames && <span>{account.UserID}</span>}
+                {robux !== null && !(store.hideUsernames && store.hideRobuxWhenHidden) && <span>R$ {robux.toLocaleString()}</span>}
                 <span>{emailStatus}</span>
               </div>
             </div>

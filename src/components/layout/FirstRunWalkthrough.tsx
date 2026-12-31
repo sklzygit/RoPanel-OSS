@@ -68,7 +68,7 @@ export function FirstRunWalkthrough() {
         summary: t("Browser Login is the easiest and safest way to start."),
         highlights: [
           t("Use Add in the top toolbar for Quick Add, Browser Login, and imports"),
-          t("When the list is empty, the center Add shortcut works too"),
+          t("You can also sign in from the empty account list"),
         ],
         targets: ["[data-tour='toolbar-add']", "[data-tour='empty-add']"],
         actionLabel: t("Open Login Browser"),
@@ -78,11 +78,11 @@ export function FirstRunWalkthrough() {
       },
       {
         id: "list-signals",
-        title: t("Learn the account list signals"),
+        title: t("Account status and selection"),
         summary: t("Status dots and selection shortcuts help you manage large account sets."),
         highlights: [
-          t("Red means invalid session, amber means aged, sky/green/violet means presence"),
-          t("Ctrl/Cmd click toggles accounts, Shift click selects a range"),
+          t("Red means sign-in is required. Blue means RoPanel is launching or has launched the account."),
+          t("Use checkboxes to select multiple accounts or Shift-click a range"),
         ],
         targets: ["[data-tour='accounts-list']"],
       },
@@ -91,13 +91,13 @@ export function FirstRunWalkthrough() {
             {
               id: "launch-sidebar",
               title: t("Use the launch panel"),
-              summary: t("Select one account to reveal launch controls on the right."),
+              summary: t("Select one account to reveal launch controls at the bottom."),
               highlights: [
-                t("Place ID is required, Job ID and Launch Data are optional"),
-                t("Save launch fields to the account once your target is dialed in"),
+                t("Choose Quick Play or paste a game link in the launch bar"),
+                t("Open Friends or choose Join friend and enter a Roblox username"),
               ],
               targets: ["[data-tour='launch-sidebar']"],
-              missingTargetHint: t("Select one account to reveal the launch sidebar, then continue"),
+              missingTargetHint: t("Select one account to reveal the launch bar, then continue"),
               actionLabel: t("Show Launch Panel"),
               onAction: () => {
                 store.setSidebarOpen(true);
@@ -121,13 +121,13 @@ export function FirstRunWalkthrough() {
       },
       {
         id: "ready",
-        title: t("You're ready to roll"),
-        summary: t("Run this quick checklist before scaling up."),
+        title: t("Ready to play"),
+        summary: t("Start with one account and save your favorite setups."),
         highlights: [
           t("Add one valid account and confirm a single launch works"),
-          t("Then move to multi-launch, grouping, and optional automation"),
+          t("Use Presets to save a group and its destination. Find backups and versions under Tools."),
         ],
-        targets: ["[data-tour='status-bar']"],
+        targets: ["[data-tour='toolbar-tools']"],
       },
     ],
     [
@@ -178,7 +178,7 @@ export function FirstRunWalkthrough() {
 
   useEffect(() => {
     if (activeStep.id !== "launch-sidebar") return;
-    store.setSidebarOpen(true);
+    store.setSidebarOpen(false);
     if (store.selectedIds.size > 0) return;
     const firstId = store.orderedUserIds[0] ?? store.accounts[0]?.UserID;
     if (typeof firstId === "number") {

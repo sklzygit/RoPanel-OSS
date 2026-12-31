@@ -468,10 +468,11 @@ export function ThemeEditorDialog({ open, onClose }: { open: boolean; onClose: (
       onClick={handleCancel}
     >
       <div
-        className={`theme-modal-scope theme-panel theme-border rounded-2xl shadow-2xl w-[560px] h-[560px] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
+        role="dialog" aria-modal="true"
+        className={`theme-modal-scope app-sheet themeeditor-sheet theme-panel theme-border rounded-2xl shadow-2xl w-[690px] h-[610px] max-h-[85vh] flex flex-col overflow-hidden ${closing ? "animate-scale-out" : "animate-scale-in"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
+        <div className="sheet-header flex items-center justify-between px-5 pt-4 pb-3 shrink-0">
           <h2 className="text-sm font-semibold text-[var(--panel-fg)]">{t("Theme Editor")}</h2>
           <button onClick={handleCancel} className="theme-muted hover:opacity-100 transition-opacity">
             <X size={16} strokeWidth={2} />
@@ -577,6 +578,7 @@ export function ThemeEditorDialog({ open, onClose }: { open: boolean; onClose: (
             {CATEGORIES.map((cat) => (
               <button
                 key={cat}
+                aria-pressed={category===cat}
                 onClick={() => setCategory(cat)}
                 className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${
                   category === cat
@@ -613,7 +615,7 @@ export function ThemeEditorDialog({ open, onClose }: { open: boolean; onClose: (
             </button>
             <button
               onClick={handleSave}
-              className="theme-btn px-4 py-1.5 text-xs font-medium"
+              className="blue-action"
             >
               {t("Save")}
             </button>

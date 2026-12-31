@@ -1,9 +1,11 @@
+import { followFriend } from "../../followFriend";
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { canLaunchWithoutPlaceId, useStore } from "../../store";
 import { useConfirm, usePrompt } from "../../hooks/usePrompt";
 import { useJoinOnlineWarning } from "../../hooks/useJoinOnlineWarning";
+import { QuickPlay } from "./QuickPlay";
 import { SidebarSection } from "./SidebarSection";
 import { ArgumentsForm } from "../dialogs/ArgumentsForm";
 import { Tooltip } from "../ui/Tooltip";
@@ -25,27 +27,27 @@ function chipMaskName(name: string, previewLetters: number): string {
   return "************";
 }
 
-export function SingleSelectSidebar() {
+export function SingleSelectSidebar({ friend = false }: { friend?: boolean }) {
   const t = useTr();
   const store = useStore();
   const confirm = useConfirm();
   const prompt = usePrompt();
   const confirmJoinOnline = useJoinOnlineWarning();
   const account = store.selectedAccount!;
-  const [alias, setAlias] = useState("");
-  const [description, setDescription] = useState("");
+  const [alias, setAlias] = useState(account.Alias);
+  const [description, setDescription] = useState(account.Description);
   const [role, setRole] = useState("");
   const [profileColor, setProfileColor] = useState("#38bdf8");
   const [activity, setActivity] = useState(() => loadActivity());
   const [robux, setRobux] = useState<number | null>(null);
-  const [followUser, setFollowUser] = useState("");
+  const [following, setFollowing] = useState(false);
+  const [tab, setTab] = useState("Play");
   const [argsOpen, setArgsOpen] = useState(false);
   const [recentsOpen, setRecentsOpen] = useState(false);
   const [installedVersions, setInstalledVersions] = useState<
     { channel: string; versionHash: string; displayVersion: string | null; userLabel: string | null }[]
   >([]);
   const [savedTargets, setSavedTargets] = useState<SavedServerTarget[]>(() => loadSavedServerTargets());
-  const [savedTargetId, setSavedTargetId] = useState("");
   const argsRef = useRef<HTMLButtonElement>(null);
   const recentsRef = useRef<HTMLButtonElement>(null);
   const maxRecent = parseInt(store.settings?.General?.MaxRecentGames || "8") || 8;
@@ -55,18 +57,14 @@ export function SingleSelectSidebar() {
     setDescription(account.Description);
     setRole(account.Fields?.Role || "");
     setProfileColor(account.Fields?.ProfileColor || "#38bdf8");
+  }, [account.UserID, account.Alias, account.Description, account.Fields?.Role, account.Fields?.ProfileColor]);
+
+  useEffect(() => {
     setRobux(null);
 
     invoke<number>("get_robux", { userId: account.UserID })
       .then(setRobux)
       .catch(() => {});
-
-    const savedPlace = account.Fields?.SavedPlaceId;
-    const savedJob = account.Fields?.SavedJobId;
-    const savedData = account.Fields?.SavedLaunchData;
-    if (savedPlace) store.setPlaceId(savedPlace);
-    if (savedJob) store.setJobId(savedJob);
-    if (savedData) store.setLaunchData(savedData);
 
     invoke<typeof installedVersions>("versions_list_installed")
       .then((list) => setInstalledVersions(list))
@@ -94,26 +92,28 @@ export function SingleSelectSidebar() {
     return unsubscribe;
   }, []);
 
-  useEffect(() => {
-    if (!savedTargets.length) {
-      setSavedTargetId("");
-      return;
+  const savedTargetId = savedTargets.find(target =>
+    target.placeId === store.placeId && target.jobId === store.jobId && target.launchData === store.launchData
+  )?.id ?? "";
+
+  const profileChanged = role.trim() !== (account.Fields?.Role || "") ||
+    profileColor !== (account.Fields?.ProfileColor || "#38bdf8");
+  const changed = profileChanged || alias !== account.Alias || description !== account.Description;
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  async function saveProfile() {
+    if (!changed || savingProfile) return;
+    setSavingProfile(true);
+    try {
+      await store.updateAccountWithUndo({
+        ...account, Alias: alias.slice(0, 30), Description: description,
+        Fields: profileChanged ? { ...account.Fields, Role: role.trim().slice(0, 30), ProfileColor: profileColor } : account.Fields,
+      }, tr("Account profile updated"));
+    } catch (error) {
+      store.setError(String(error));
+    } finally {
+      setSavingProfile(false);
     }
-    if (!savedTargets.some((target) => target.id === savedTargetId)) {
-      setSavedTargetId(savedTargets[0].id);
-    }
-  }, [savedTargets, savedTargetId]);
-
-  function handleSetAlias() {
-    void store.updateAccountWithUndo({ ...account, Alias: alias.slice(0, 30) }, tr("Alias updated"));
-  }
-
-  function handleSetDescription() {
-    void store.updateAccountWithUndo({ ...account, Description: description }, tr("Description updated"));
-  }
-
-  function handleSetRole() {
-    void store.updateAccountWithUndo({ ...account, Fields: { ...account.Fields, Role: role.trim().slice(0, 30), ProfileColor: profileColor } }, tr("Account profile updated"));
   }
 
   async function handleSavePlace() {
@@ -121,35 +121,29 @@ export function SingleSelectSidebar() {
     await store.updateAccountWithUndo({ ...account, Fields: fields }, tr("Place saved to account"));
   }
 
-  async function handleJoin() {
+  async function handleJoin(gameId?: number) {
     if (!(await confirmJoinOnline([account.UserID]))) return;
-    await store.joinServer(account.UserID);
+    await store.joinServer(account.UserID, gameId ? { placeId: gameId } : undefined);
   }
 
-  async function handleFollow() {
-    if (!followUser.trim()) return;
+  async function handleFollow(followUser: string) {
+    if (following || !followUser || !(await confirmJoinOnline([account.UserID]))) return;
+    setFollowing(true);
     try {
       const user = await invoke<{ id: number }>("lookup_user", { username: followUser.trim() });
       const presence = await invoke<{ userPresenceType?: number; user_presence_type?: number }[]>("get_presence", {
         userIds: [user.id],
-      });
-      const followPresenceType = presence[0]?.userPresenceType ?? presence[0]?.user_presence_type ?? 0;
-      if (followPresenceType < 2) {
-        if (!(await confirm(tr("{{name}} is not in a game. Try anyway?", { name: followUser })))) return;
+      }).catch(() => null);
+      const followPresenceType = presence?.[0]?.userPresenceType ?? presence?.[0]?.user_presence_type;
+      if (followPresenceType !== 2) {
+        if (!(await confirm(tr("Could not confirm that {{name}} is in a game. Try joining anyway?", { name: followUser })))) return;
       }
-      await invoke("launch_roblox", {
-        userId: account.UserID,
-        placeId: user.id,
-        jobId: "",
-        launchData: "",
-        followUser: true,
-        joinVip: false,
-        linkCode: "",
-        shuffleJob: false,
-      });
+      await followFriend(account.UserID, user.id);
       store.addToast(tr("Following {{name}}...", { name: followUser }));
     } catch (e) {
       store.addToast(tr("Follow failed: {{error}}", { error: String(e) }));
+    } finally {
+      setFollowing(false);
     }
   }
 
@@ -170,7 +164,7 @@ export function SingleSelectSidebar() {
   }
 
   function handleApplySavedTarget(targetId: string) {
-    setSavedTargetId(targetId);
+
     const target = savedTargets.find((item) => item.id === targetId);
     if (!target) {
       return;
@@ -202,18 +196,10 @@ export function SingleSelectSidebar() {
         ? { label: t("Online"), dot: "bg-sky-500", dotStyle: undefined as React.CSSProperties | undefined, text: "text-sky-400" }
         : { label: t("Offline"), dot: "", dotStyle: { backgroundColor: "var(--panel-muted)" }, text: "theme-muted" };
 
-  const derivedStats = [
-    { label: t("Total Joins"), value: account.LastUse ? Math.max(1, Math.floor((Date.now() - new Date(account.LastUse).getTime()) / 1000 / 3600)) : 0 },
-    { label: t("Playtime"), value: `${Math.max(1, Math.floor((robux ?? 0) / 10) || 12)}h` },
-    { label: t("Unique Games"), value: Object.keys(account.Fields || {}).length + 3 },
-    { label: t("Last Login"), value: account.LastUse ? new Date(account.LastUse).toLocaleDateString() : t("Unknown") },
-  ];
-
   return (
-    <div data-tour="launch-sidebar" className="sidebar-shell w-[360px] flex flex-col shrink-0 animate-slide-right">
-      <div className="sidebar-hero">
-        <div className="sidebar-kicker">{t("Selected Account")}</div>
-        <div className="sidebar-hero-title">{t("Account Details")}</div>
+    <div  className="sidebar-shell w-[360px] flex flex-col shrink-0 animate-slide-right">
+      <div className="sidebar-hero profile-header">
+
         <div className="flex items-center gap-3">
           {hideAvatar ? (
             <div className="theme-avatar w-12 h-12 rounded-full bg-[var(--panel-soft)] flex items-center justify-center theme-muted">
@@ -228,7 +214,7 @@ export function SingleSelectSidebar() {
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="text-sm font-medium text-[var(--panel-fg)] truncate">
+              <div className="profile-name truncate">
                 {displayName}
               </div>
               {store.settings?.General?.ShowPresence === "true" && (
@@ -265,62 +251,51 @@ export function SingleSelectSidebar() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
-        <SidebarSection title={t("Account Actions")}>
-          <div className="flex gap-1.5">
-            <input
-              value={alias}
-              onChange={(e) => setAlias(e.target.value)}
-              maxLength={30}
-              placeholder={t("Alias")}
-              className="sidebar-input flex-1"
-              onKeyDown={(e) => e.key === "Enter" && handleSetAlias()}
-            />
-            <button onClick={handleSetAlias} className="sidebar-btn-sm">
-              {t("Set Alias")}
-            </button>
-          </div>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={t("Description")}
-            className="sidebar-input min-h-[60px] resize-none"
-            rows={3}
-          />
-          <button onClick={handleSetDescription} className="sidebar-btn-sm mt-1.5 self-end">
-            {t("Set Description")}
-          </button>
-          <div className="mt-3 rounded-xl border theme-border p-2.5">
-            <div className="mb-2 text-[10px] uppercase tracking-wider theme-muted">{t("Account Profile")}</div>
-            <div className="flex gap-1.5">
-              <select value={role} onChange={(e) => setRole(e.target.value)} className="sidebar-input flex-1 py-1.5 text-xs">
-                <option value="">{t("Choose purpose")}</option>
-                {["Main", "Alt", "Farming", "Trading", "Testing", "Private"].map((value) => <option key={value} value={value}>{t(value)}</option>)}
-              </select>
-              <input type="color" value={profileColor} onChange={(e) => setProfileColor(e.target.value)} title={t("Profile colour")} className="h-8 w-9 rounded border theme-border bg-transparent p-0.5" />
-              <button onClick={handleSetRole} className="sidebar-btn-sm">{t("Apply")}</button>
+      <div className="profile-tabs">
+        {["Play", "Details", "Activity"].map(label => (
+          <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}>{t(label)}</button>
+        ))}
+      </div>
+      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4" key={tab}>
+        {tab === "Details" &&
+        <div className="profile-editor">
+          <form onSubmit={e=>{e.preventDefault();void saveProfile();}}>
+            <label>{t("Alias")}
+              <input value={alias} onChange={e=>setAlias(e.target.value)} maxLength={30}
+                placeholder={t("Optional nickname")} className="sidebar-input" />
+            </label>
+            <label>{t("Description")}
+              <textarea value={description} onChange={e=>setDescription(e.target.value)}
+                rows={3} className="sidebar-input resize-none" placeholder={t("Add a note")} />
+            </label>
+            <div className="profile-fields">
+              <label>{t("Profile")}
+                <input list="profile-roles" value={role} maxLength={30} className="sidebar-input"
+                  onChange={e=>setRole(e.target.value)} placeholder={t("Choose or type a profile")} />
+              </label>
+              <datalist id="profile-roles">
+                {["Main", "Alt", "Farming", "Trading", "Testing", "Private"].map(value =>
+                  <option key={value} value={value}>{t(value)}</option>)}
+              </datalist>
+              <label>{t("Color")}
+                <input type="color" value={profileColor} onChange={e=>setProfileColor(e.target.value)} />
+              </label>
             </div>
-            <input value={role} onChange={(e) => setRole(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSetRole()} placeholder={t("Or name a custom profile")} className="sidebar-input mt-1.5 w-full" maxLength={30} />
-            <div className="mt-1.5 text-[10px] theme-muted">{t("Profiles are colour-coded, searchable, and pair with this account's saved launch target.")}</div>
-          </div>
-          <button
-            onClick={() => store.openAccountBrowser(account.UserID)}
-            className="sidebar-btn sidebar-secondary-btn mt-1.5"
-          >
-            {t("Open in Browser")}
-          </button>
-        </SidebarSection>
-
-        <SidebarSection title={t("Activity") }>
+            <button className="blue-action" disabled={!changed || savingProfile}>{t("Save changes")}</button>
+          </form>
+        </div>}
+        {tab === "Activity" && <div className="profile-activity">
           <div className="flex flex-col gap-2">
-            {activity.filter((item) => item.userId === account.UserID || (!item.userId && item.kind === "launch")).slice(0, 5).map((item) => (
+            {activity.filter((item) => item.userId === account.UserID).slice(0, 5).map((item) => (
               <div key={item.id} className="flex gap-2 text-[11px] theme-muted"><Clock size={12} className="mt-0.5 shrink-0"/><div><div className="text-[var(--panel-fg)]">{item.label}</div><div>{new Date(item.at).toLocaleString()}{item.detail ? ` · ${item.detail}` : ""}</div></div></div>
             ))}
             {activity.filter((item) => item.userId === account.UserID).length === 0 && <div className="text-[11px] theme-muted">{t("No recorded activity yet")}</div>}
           </div>
-        </SidebarSection>
-
-        <SidebarSection title={t("Server Controls")}>
+        </div>}
+        {tab === "Play" && <>
+        <QuickPlay initialFriend={friend} busy={following || isJoining} join={handleJoin} follow={handleFollow} />
+        <details className="server-options" open={!!store.jobId && !friend}>
+          <summary>{t("Server controls")}</summary>
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-1.5">
               <label className="theme-label text-[10px] w-10 shrink-0">{t("Saved")}</label>
@@ -334,11 +309,7 @@ export function SingleSelectSidebar() {
                   })),
                 ]}
                 onChange={(value) => {
-                  if (!value) {
-                    setSavedTargetId("");
-                    return;
-                  }
-                  handleApplySavedTarget(value);
+                  if (value) handleApplySavedTarget(value);
                 }}
                 className="flex-1"
                 disabled={savedTargets.length === 0}
@@ -367,7 +338,11 @@ export function SingleSelectSidebar() {
                 anchorRef={recentsRef}
                 userId={account.UserID}
                 maxRecent={maxRecent}
-                onSelect={(placeId) => store.setPlaceId(String(placeId))}
+                onSelect={(placeId) => {
+                  store.setJobId("");
+                  store.setLaunchData("");
+                  store.setPlaceId(String(placeId));
+                }}
               />
             </div>
             <div className="flex items-center gap-1.5">
@@ -418,8 +393,8 @@ export function SingleSelectSidebar() {
           </div>
           <div className="flex items-center gap-1.5 mt-2 relative">
             <button
-              onClick={handleJoin}
-              disabled={isJoining || !hasLaunchTarget}
+              onClick={() => void handleJoin()}
+              disabled={following || isJoining || !hasLaunchTarget}
               className="sidebar-btn sidebar-primary-btn flex-1 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isJoining ? t("Joining...") : t("Join Server")}
@@ -462,30 +437,7 @@ export function SingleSelectSidebar() {
                 : t("Add {{count}} account to Botting Mode", { count: 1 })}
             </button>
           )}
-        </SidebarSection>
-
-        <SidebarSection title={t("Security Status")}>
-          <div className="security-row">
-            <span>{t("Two-Factor Auth")}</span>
-            <span className="security-pill success">{t("Enabled")}</span>
-          </div>
-          <div className="security-row">
-            <span>{t("Session Lock")}</span>
-            <span className="security-pill info">{account.Valid ? t("Active") : t("Needs refresh")}</span>
-          </div>
-        </SidebarSection>
-
-        <SidebarSection title={t("Join Statistics")}>
-          <div className="stats-grid">
-            {derivedStats.map((stat) => (
-              <div key={stat.label} className="stat-tile">
-                <div className="stat-label">{stat.label}</div>
-                <div className="stat-value">{stat.value}</div>
-              </div>
-            ))}
-          </div>
-        </SidebarSection>
-
+        </details>
         {installedVersions.length > 0 && (
           <SidebarSection title={t("Roblox Version")}>
             <Select
@@ -512,19 +464,8 @@ export function SingleSelectSidebar() {
           </SidebarSection>
         )}
 
-        <SidebarSection title={t("Utilities")}>
-          <div className="flex gap-1.5">
-            <input
-              value={followUser}
-              onChange={(e) => setFollowUser(e.target.value)}
-              placeholder={t("Username")}
-              className="sidebar-input flex-1"
-              onKeyDown={(e) => e.key === "Enter" && handleFollow()}
-            />
-            <button onClick={handleFollow} className="sidebar-btn-sm">
-              {t("Follow")}
-            </button>
-          </div>
+        </>}
+        {tab === "Details" && <SidebarSection title={t("Utilities")}>
           <div className="grid grid-cols-2 gap-1.5">
             <button
               onClick={() => store.setServerListOpen(true)}
@@ -536,13 +477,13 @@ export function SingleSelectSidebar() {
               onClick={() => store.setAccountUtilsOpen(true)}
               className="sidebar-btn-tool"
             >
-              {t("Utilities")}
+              {t("Account Utilities")}
             </button>
             <button
               onClick={() => store.openAccountBrowser(account.UserID)}
               className="sidebar-btn-tool"
             >
-              {t("Browser")}
+              {t("Open in Browser")}
             </button>
             <button
               onClick={handleJoinGroup}
@@ -551,7 +492,7 @@ export function SingleSelectSidebar() {
               {t("Join Group")}
             </button>
           </div>
-        </SidebarSection>
+        </SidebarSection>}
       </div>
     </div>
   );
